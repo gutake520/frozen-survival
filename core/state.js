@@ -1,0 +1,38 @@
+import { SAVE_VERSION, PHASES, INITIAL_STATS, INITIAL_SHELTER, INITIAL_OUTDOOR_TEMPERATURE, CAPACITY, LOG_LIMIT } from '../data/balance.js';
+import { INITIAL_INVENTORY, ITEMS } from '../data/items.js';
+import { getAction } from '../systems/actions/index.js';
+import { inventoryUsed } from '../systems/inventory.js';
+export function createState() {
+  return { version:SAVE_VERSION, time:{day:1,phase:0}, player:{name:'幸存者',stats:{...INITIAL_STATS}},
+    world:{outdoorTemperature:INITIAL_OUTDOOR_TEMPERATURE}, shelter:{...INITIAL_SHELTER},
+    inventory:structuredClone(INITIAL_INVENTORY), survivors:[], activeAction:null,
+    logs:[{day:1,phase:0,text:'风雪掩盖了街道上的脚印。你在临时避难所醒来。'}], updatedAt:Date.now() };
+}
+export function addLog(state,text) {
+  state.logs.unshift({...state.time,text});
+  state.logs = state.logs.slice(0,LOG_LIMIT);
+}
+const record = x => x !== null && typeof x === 'object' && !Array.isArray(x);
+const num = (x,min,max) => Number.isFinite(x) && x>=min && x<=max;
+const str = (x,max=200) => typeof x==='string' && x.trim().length>0 && x.length<=max;
+const timeValid = t => record(t) && Number.isSafeInteger(t.day) && t.day>=1 && t.day<10000000 && Number.isInteger(t.phase) && t.phase>=0 && t.phase<PHASES.length;
+export function validateState(s) {
+  const fail=()=>{throw new Error('存档结构无效或版本不兼容。')};
+  if (!record(s) || s.version!==SAVE_VERSION || !timeValid(s.time) || !record(s.player) || !str(s.player.name,60) || !record(s.player.stats)) fail();
+  for(const key of Object.keys(INITIAL_STATS)) if(!num(s.player.stats[key],key==='temperature'?0:0,key==='temperature'?50:100)) fail();
+  if(!record(s.world)||!num(s.world.outdoorTemperature,-200,100)||!record(s.shelter)) fail();
+  for(const key of Object.keys(INITIAL_SHELTER)) if(!num(s.shelter[key],key==='indoorTemperature'?-200:0,key==='condition'?100:1000000))fail();
+  if(!record(s.inventory))fail();
+  for(const box of Object.keys(CAPACITY)) {
+    const inv=s.inventory[box];
+    if(!record(inv)||Object.entries(inv).some(([id,n])=>!Object.hasOwn(ITEMS,id)||!Number.isSafeInteger(n)||n<=0)||inventoryUsed(inv)>CAPACITY[box])fail();
+  }
+  if(!Array.isArray(s.survivors)||s.survivors.length>500||s.survivors.some(p=>!record(p)||!str(p.name,60)||!str(p.profession,60)))fail();
+  if(s.activeAction!==null) {
+    if(!record(s.activeAction))fail();
+    const action=getAction(s.activeAction.id), steps=s.activeAction.steps;
+    if(!action||!Array.isArray(steps)||steps.length>action.options.length||new Set(steps).size!==steps.length||steps.some(id=>!action.options.some(opt=>opt.id===id)))fail();
+  }
+  if(!Array.isArray(s.logs)||s.logs.length>LOG_LIMIT||s.logs.some(log=>!timeValid(log)||!str(log.text,500))||!num(s.updatedAt,0,Number.MAX_SAFE_INTEGER))fail();
+  return s;
+}

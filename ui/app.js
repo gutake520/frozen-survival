@@ -1,0 +1,76 @@
+import { PHASES, TITLE } from '../data/balance.js';
+import { createState } from '../core/state.js';
+import { createActions } from '../core/actions.js';
+import { readSave,writeSave } from '../storage/saves.js';
+import { downloadSave,importFile } from '../storage/backup.js';
+import { icon } from './icons.js';
+import { renderHome } from './pages/home.js';
+import { renderMap } from './pages/map.js';
+import { renderBag } from './pages/bag.js';
+import { renderPerson } from './pages/person.js';
+import { renderSettings } from './pages/settings.js';
+const NAV=[['home','主页','house'],['map','地图','map'],['bag','背包','bag'],['person','人物','person'],['settings','设置','settings']];
+
+export async function mountGame(previewRoot=null){
+  if(document.getElementById('fs-panel'))return;
+  const response=await fetch(new URL('./shell.html',import.meta.url));
+  if(!response.ok)throw new Error('界面模板加载失败');
+  const template=document.createElement('template');template.innerHTML=await response.text();
+  const panel=template.content.firstElementChild;
+  (previewRoot||document.body).append(panel);
+  const $=selector=>panel.querySelector(selector), content=$('#fs-content'), notice=$('#fs-notice');
+  let page='home',bagTab='warehouse',personTab='self',recovery=false,initial;
+  try{initial=readSave(window.localStorage);}catch{initial=createState();recovery=true;page='settings';}
+  function message(text=''){notice.textContent=text;notice.hidden=!text;}
+  const game=createActions({initial,persist:state=>{
+    if(recovery)throw new Error('请先恢复存档或重新开始。');
+    writeSave(window.localStorage,state);
+  },onChange:()=>render()});
+  let fab;
+  if(!previewRoot){
+    fab=document.createElement('button');fab.type='button';fab.id='fs-fab';fab.setAttribute('aria-label','打开末日生存游戏');fab.title=TITLE;fab.innerHTML=icon('house');
+    document.body.append(fab);fab.addEventListener('click',()=>{panel.hidden=false;fab.hidden=true;render();});
+  }else{panel.classList.add('fs-standalone');$('[data-cmd="close"]').hidden=true;panel.hidden=false;}
+  function render(){
+    const s=game.getState();
+    $('#fs-title').textContent=TITLE;
+    $('#fs-time').innerHTML=`<b>第 ${String(s.time.day).padStart(2,'0')} 天</b><small>${icon('snow')} ${s.world.outdoorTemperature}°C</small>`;
+    $('#fs-phase').innerHTML=PHASES.map((p,i)=>`<div class="${i===s.time.phase?'is-current':i<s.time.phase?'is-past':''}"><span></span>${p}</div>`).join('');
+    $('#fs-nav').innerHTML=NAV.map(([id,label,i])=>`<button data-nav="${id}" aria-current="${id===page?'page':'false'}">${icon(i)}<small>${label}</small></button>`).join('');
+    const renderers={home:()=>renderHome(s),map:()=>renderMap(s),bag:()=>renderBag(s,bagTab),person:()=>renderPerson(s,personTab),settings:()=>renderSettings(s,recovery)};
+    content.innerHTML=renderers[page]();
+  }
+  function goto(next){page=next;message();render();content.scrollTop=0;}
+  const handleRecovery=fn=>{
+    const wasRecovery=recovery;recovery=false;
+    try{fn();}catch(error){recovery=wasRecovery;throw error;}
+  };
+  panel.addEventListener('click',event=>{
+    const el=event.target.closest('button');if(!el||!panel.contains(el)||el.disabled)return;
+    if(el.dataset.nav){goto(el.dataset.nav);return;}
+    const {cmd,id}=el.dataset;if(!cmd)return;
+    message();
+    try{
+      switch(cmd){
+        case 'close': if(fab){panel.hidden=true;fab.hidden=false;fab.focus();}break;
+        case 'start': game.start(id);goto(id==='explore'?'map':'home');break;
+        case 'step': game.step(id);break;
+        case 'finish': game.finish();goto('home');break;
+        case 'cancel': game.cancel();goto('home');break;
+        case 'bag-tab': if(id==='warehouse'&&game.getState().activeAction?.id==='explore'){message('外出期间不能查看仓库。');break;}bagTab=id;render();break;
+        case 'person-tab': personTab=id;render();break;
+        case 'transfer': {const n=Number(el.closest('[data-item-row]').querySelector('input').value);game.transfer(el.dataset.from,id,n);break;}
+        case 'save': game.save();message('存档已保存。');break;
+        case 'export': if(!recovery)downloadSave(game.getState());break;
+        case 'import': $('#fs-import').click();break;
+        case 'restart': if(window.confirm('确定重新开始？当前本地存档将被替换，请先导出备份。')){handleRecovery(()=>game.restart());goto('home');message('已开始新的生存记录。');}break;
+      }
+    }catch(error){message(error.message||'操作未完成，请重试。');}
+  });
+  panel.addEventListener('change',async event=>{
+    if(event.target.id!=='fs-import')return;
+    const file=event.target.files?.[0];event.target.value='';if(!file)return;
+    try{const state=await importFile(file);if(!window.confirm(`导入第 ${state.time.day} 天的存档？当前存档会被替换。`))return;handleRecovery(()=>game.importSave(state));goto('home');message('存档已导入。');}catch(error){message(error.message||'导入失败。');}
+  });
+  render();if(recovery)message('存档读取失败，原记录不会被自动覆盖。');
+}

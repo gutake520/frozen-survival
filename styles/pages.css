@@ -1,0 +1,21 @@
+#fs-panel .fs-tabs{display:grid;grid-template-columns:1fr 1fr;gap:5px;background:#dce5ea;padding:4px;border-radius:6px;}
+#fs-panel .fs-tabs button{background:transparent;border-color:transparent;font-size:13px;min-height:38px;}
+#fs-panel .fs-tabs button[aria-pressed="true"]{border-color:var(--fs-line);background:var(--fs-surface);font-weight:700;color:var(--fs-blue)}
+#fs-panel .fs-option-list{display:grid;gap:0;}
+#fs-panel .fs-option{display:flex;align-items:center;gap:10px;justify-content:space-between;padding:12px 0;border-bottom:1px solid var(--fs-line);}
+#fs-panel .fs-option:last-child{border-bottom:0;}
+#fs-panel .fs-option>span{flex:1;min-width:0;overflow-wrap:anywhere;}
+#fs-panel .fs-option strong{display:block;font-size:13px;}
+#fs-panel .fs-option small{display:block;margin-top:3px;}
+#fs-panel .fs-option>svg{color:var(--fs-blue);}
+#fs-panel .fs-option button{min-height:38px;font-size:12px;white-space:nowrap;flex-shrink:0;padding:7px 10px;}
+#fs-panel .fs-map-home{padding:14px 10px;background:var(--fs-blue-light);border:1px solid #b7cad6;border-radius:5px;text-align:center;color:var(--fs-blue);display:flex;align-items:center;justify-content:center;gap:8px;margin-bottom:12px;font-weight:600;}
+#fs-panel .fs-capacity{display:flex;justify-content:space-between;align-items:center;font-size:12px;margin-bottom:6px;}
+#fs-panel .fs-inventory-row{gap:7px;}
+#fs-panel .fs-inventory-row input{width:48px;flex-shrink:0;padding:3px;}
+#fs-panel .fs-profile{display:flex;align-items:center;gap:12px;padding:5px 0 18px;}
+#fs-panel .fs-profile>svg{width:44px;height:44px;box-sizing:content-box;padding:8px;border:1px solid var(--fs-line);border-radius:6px;color:var(--fs-blue);}
+#fs-panel .fs-profile small{display:block;}
+#fs-panel .fs-settings-list{display:grid;gap:8px;margin-top:12px;}
+#fs-panel .fs-settings-list button{text-align:left;}
+#fs-panel .fs-card>p+p{margin-top:8px;}

@@ -1,0 +1,6 @@
+import { VERSION } from '../../data/balance.js';
+import { card, button } from '../components.js';
+export function renderSettings(s,recovery){
+  return card('存档管理',`<p class="fs-muted">本地单存档 · 每次操作自动保存，包括行动中途的记录。</p>${recovery?'<p class="fs-demo-note">原存档无法读取，已暂停写入，请导入备份或确认重新开始。</p>':''}
+    <div class="fs-settings-list">${button('立即保存','save','',recovery?'disabled':'')}${button('导出当前存档','export','',recovery?'disabled':'')}${button('导入存档','import')}${button('重新开始','restart','','class="fs-danger"')}</div><input type="file" id="fs-import" accept=".json,application/json" hidden>`)+card('玩法指南',`<p>每天四个行动时段：早晨、正午、傍晚、午夜。每个时段可以选一项大类行动，内部子操作不推进时间，点击结束后才进入下一时段。</p><p>地图、背包、人物与设置浏览不消耗行动。外出期间不能调用仓库。此版本尚未加入具体物资获取、丧尸、天气演变与生存结算。</p>`)+card('关于游戏',`<div class="fs-option"><span>当前版本</span><b>v${VERSION} · 基础壳子</b></div><p class="fs-muted">所有数值、物资和地点均为演示占位，后续再确定正式玩法。</p>`);
+}

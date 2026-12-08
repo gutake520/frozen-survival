@@ -1,0 +1,17 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { createState, validateState } from '../core/state.js';
+import { createActions } from '../core/actions.js';
+import { ACTIONS } from '../systems/actions/index.js';
+import { SAVE_KEY, parseSave, readSave, writeSave, exportSave } from '../storage/saves.js';
+function harness(){const data=new Map();const storage={getItem:k=>data.get(k)??null,setItem:(k,v)=>data.set(k,v)};const game=createActions({initial:readSave(storage),persist:s=>writeSave(storage,s)});return {game,storage,data};}
+test('五个大类彼此独立，外出多个地点只消耗一个时段',()=>{
+  const {game}=harness();assert.equal(ACTIONS.length,5);game.start('explore');game.step('market');game.step('hospital');assert.deepEqual(game.getState().time,{day:1,phase:0});assert.throws(()=>game.start('build'));assert.throws(()=>game.step('market'));game.finish();assert.deepEqual(game.getState().time,{day:1,phase:1});assert.match(game.getState().logs[0].text,/便利店、医院/);assert.throws(()=>game.finish());
+});
+test('每天四次大类行动，午夜后进入次日早晨',()=>{const {game}=harness();for(const id of ['build','treat','rest','fortify']){game.start(id);game.step(ACTIONS.find(a=>a.id===id).options[0].id);game.finish();}assert.deepEqual(game.getState().time,{day:2,phase:0});});
+test('取消空行动不推进时间，已选择后不能取消',()=>{const {game}=harness();game.start('rest');game.cancel();assert.equal(game.getState().time.phase,0);game.start('rest');game.step('sleep');assert.throws(()=>game.cancel());});
+test('双容器转移与容量限制，外出时仓库锁定',()=>{const {game}=harness();game.transfer('warehouse','water',12);assert.equal(game.getState().inventory.backpack.water,12);assert.throws(()=>game.transfer('warehouse','food',1));game.transfer('backpack','water',3);assert.equal(game.getState().inventory.warehouse.water,3);game.start('explore');assert.throws(()=>game.transfer('backpack','water',1));game.finish();assert.equal(game.getState().inventory.backpack.water,9);});
+test('重新加载保留时段和未完成行动',()=>{const {game,storage}=harness();game.start('explore');game.step('market');assert.deepEqual(readSave(storage).activeAction,{id:'explore',steps:['market']});assert.deepEqual(readSave(storage).time,{day:1,phase:0});});
+test('合法 JSON 可导入，不合法或旧版本拒绝',()=>{const s=createState();assert.deepEqual(parseSave(exportSave(s)),s);assert.throws(()=>parseSave('not JSON'));assert.throws(()=>validateState({...s,version:0}));assert.throws(()=>validateState({...s,activeAction:{id:'explore',steps:['bad']}}));assert.throws(()=>validateState({...s,inventory:{warehouse:{food:1000},backpack:{}}}));});
+test('存档失败不改变内存，损坏档不会被读取覆盖',()=>{const game=createActions({initial:createState(),persist:()=>{throw new Error('disk full')}});assert.throws(()=>game.start('rest'));assert.equal(game.getState().activeAction,null);const {data,storage}=harness();data.set(SAVE_KEY,'broken');assert.throws(()=>readSave(storage));assert.equal(data.get(SAVE_KEY),'broken');});
+test('重新开始恢复初始状态并可从备份恢复',()=>{const {game}=harness();game.start('rest');game.finish();const backup=parseSave(exportSave(game.getState()));game.restart();assert.equal(game.getState().time.phase,0);game.importSave(backup);assert.equal(game.getState().time.phase,1);});

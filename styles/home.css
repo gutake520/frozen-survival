@@ -1,0 +1,35 @@
+#fs-panel .fs-atmosphere{font-size:12px;color:var(--fs-muted);padding:1px 3px 0}
+#fs-panel .fs-stats{display:grid;gap:8px}
+#fs-panel .fs-stat{display:grid;grid-template-columns:40px minmax(0,1fr) 66px;gap:8px;align-items:center;font-size:12px;}
+#fs-panel .fs-stat>span{font-weight:600;white-space:nowrap;}
+#fs-panel .fs-stat b{text-align:right;font-weight:500;font-variant-numeric:tabular-nums;white-space:nowrap}
+#fs-panel .fs-shelter{display:flex;align-items:center;gap:12px;}
+#fs-panel .fs-house-mark{width:47px;flex-shrink:0;display:grid;place-items:center;border-right:1px solid var(--fs-line);padding-right:9px;color:var(--fs-blue)}
+#fs-panel .fs-house-mark svg{width:34px;height:34px;stroke-width:1.5}
+#fs-panel .fs-shelter-details{flex:1;min-width:0;}
+#fs-panel .fs-shelter-stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));text-align:center;gap:4px;}
+#fs-panel .fs-shelter-stats>div+div{border-left:1px solid var(--fs-line)}
+#fs-panel .fs-shelter-stats small{display:block;white-space:nowrap;font-size:10px}
+#fs-panel .fs-shelter-stats b{font-size:19px;line-height:1.4;display:block;font-variant-numeric:tabular-nums;}
+#fs-panel .fs-condition{display:flex;gap:8px;align-items:center;margin-top:10px;font-size:11px;color:var(--fs-muted);}
+#fs-panel .fs-condition .fs-meter{flex:1;}
+#fs-panel .fs-resources{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:5px;text-align:center;}
+#fs-panel .fs-resources>div{display:grid;grid-template-columns:1fr 1fr;align-items:center;gap:1px;color:var(--fs-blue);}
+#fs-panel .fs-resources>div+div{border-left:1px solid var(--fs-line)}
+#fs-panel .fs-resources svg{width:16px;height:16px;justify-self:end;margin-right:2px;}
+#fs-panel .fs-resources span{justify-self:start;color:var(--fs-muted);font-size:10px;white-space:nowrap;}
+#fs-panel .fs-resources b{grid-column:1/-1;font-size:21px;font-variant-numeric:tabular-nums}
+#fs-panel .fs-section-title{display:flex;align-items:center;justify-content:space-between;padding:0 1px 8px;}
+#fs-panel .fs-action-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px;}
+#fs-panel .fs-action-tile{min-width:0;display:flex;align-items:center;gap:7px;text-align:left;padding:10px 8px;min-height:63px;}
+#fs-panel .fs-action-tile>svg:first-child{width:20px;height:20px;color:var(--fs-blue)}
+#fs-panel .fs-action-tile>svg:last-child{width:13px;height:13px;color:#8499a7;margin-left:auto}
+#fs-panel .fs-action-tile span{display:block;min-width:0;flex:1;}
+#fs-panel .fs-action-tile strong{display:block;font-size:13px;line-height:1.4;}
+#fs-panel .fs-action-tile small{display:block;font-size:10px;line-height:1.4;margin-top:3px;overflow-wrap:anywhere;}
+#fs-panel .fs-action-tile:last-child:nth-child(odd){grid-column:1/-1}
+#fs-panel .fs-journal article{position:relative;padding:0 0 10px 13px;border-left:1px solid var(--fs-line);margin-left:3px;}
+#fs-panel .fs-journal article::before{content:"";position:absolute;width:6px;height:6px;border-radius:1px;left:-3px;top:6px;background:var(--fs-blue)}
+#fs-panel .fs-journal article:last-child{padding-bottom:0}
+#fs-panel .fs-journal small{display:block;font-size:10px;margin-bottom:2px;font-weight:600}
+#fs-panel .fs-journal p{font-size:12px;line-height:1.65;overflow-wrap:anywhere}
