@@ -5,11 +5,14 @@ import { renderAction } from './action.js';
 import { ITEMS } from '../../data/items.js';
 export function renderHome(s){
   const sh=s.shelter;
+  const outside=s.activeAction?.id==='explore';
+  const supplies=outside?s.inventory.backpack:s.inventory.warehouse;
+  const itemIds=outside?Object.keys(supplies):['food','water','fuel','material'];
   return `<p class="fs-atmosphere">风雪掩盖了街道上的脚印。</p>
   ${card('生存状态',stats(s.player))}
   ${s.activeAction?renderAction(s):''}
   ${card('避难所',`<div class="fs-shelter"><div class="fs-house-mark">${icon('house')}</div><div class="fs-shelter-details"><div class="fs-shelter-stats"><div><small>室内温度</small><b>${sh.indoorTemperature}°C</b></div><div><small>防御</small><b>${sh.defense}</b></div><div><small>燃料剩余</small><b class="fs-alert">${sh.fuelHours}h</b></div></div><div class="fs-condition"><span>完好度</span><div class="fs-meter"><i style="width:${sh.condition}%"></i></div><b>${sh.condition}%</b></div></div></div>`)}
-  ${card('资源储备',`<div class="fs-resources">${['food','water','fuel','material'].map(id=>`<div>${icon(ITEMS[id].icon)}<span>${ITEMS[id].name}</span><b>${s.inventory.warehouse[id]||0}</b></div>`).join('')}</div>`)}
+  ${card(outside?'随身物资':'资源储备',itemIds.length?`<div class="fs-resources">${itemIds.map(id=>`<div>${icon(ITEMS[id].icon)}<span>${ITEMS[id].name}</span><b>${supplies[id]||0}</b></div>`).join('')}</div>`:'<p class="fs-muted">随身背包是空的。</p>')}
   ${s.activeAction?'':`<section class="fs-actions"><div class="fs-section-title"><h2>当前行动</h2><small>选择一个大类</small></div><div class="fs-action-grid">${ACTIONS.map(tile).join('')}</div></section>`}
   ${card('生存日志',logList(s.logs.slice(0,5)))}
   <p class="fs-footnote">开发原型 · 所有生存数值均为演示占位</p>`;

@@ -15,3 +15,29 @@ test('重新加载保留时段和未完成行动',()=>{const {game,storage}=harn
 test('合法 JSON 可导入，不合法或旧版本拒绝',()=>{const s=createState();assert.deepEqual(parseSave(exportSave(s)),s);assert.throws(()=>parseSave('not JSON'));assert.throws(()=>validateState({...s,version:0}));assert.throws(()=>validateState({...s,activeAction:{id:'explore',steps:['bad']}}));assert.throws(()=>validateState({...s,inventory:{warehouse:{food:1000},backpack:{}}}));});
 test('存档失败不改变内存，损坏档不会被读取覆盖',()=>{const game=createActions({initial:createState(),persist:()=>{throw new Error('disk full')}});assert.throws(()=>game.start('rest'));assert.equal(game.getState().activeAction,null);const {data,storage}=harness();data.set(SAVE_KEY,'broken');assert.throws(()=>readSave(storage));assert.equal(data.get(SAVE_KEY),'broken');});
 test('重新开始恢复初始状态并可从备份恢复',()=>{const {game}=harness();game.start('rest');game.finish();const backup=parseSave(exportSave(game.getState()));game.restart();assert.equal(game.getState().time.phase,0);game.importSave(backup);assert.equal(game.getState().time.phase,1);});
+test('旧页面无法覆盖较新行动，刷新后可继续',()=>{
+  const {storage}=harness();
+  function open(){
+    let raw=storage.getItem(SAVE_KEY);
+    return createActions({initial:readSave(storage),persist:s=>{raw=writeSave(storage,s,raw);}});
+  }
+  const a=open(), b=open();
+  a.start('explore');a.finish();
+  assert.throws(()=>b.start('rest'),/请刷新/);
+  assert.equal(readSave(storage).time.phase,1);
+  assert.equal(b.getState().activeAction,null);
+  open().start('rest');
+  assert.equal(readSave(storage).activeAction.id,'rest');
+});
+test('外出主页只展示随身物资，返家恢复仓库摘要',async()=>{
+  const {renderHome}=await import('../ui/pages/home.js');
+  const {game}=harness();
+  game.start('explore');
+  assert.match(renderHome(game.getState()),/随身背包是空的/);
+  game.cancel();game.transfer('warehouse','medicine',1);game.start('explore');
+  const html=renderHome(game.getState());
+  assert.match(html,/随身物资/);assert.match(html,/药品<\/span><b>1/);
+  assert.doesNotMatch(html,/资源储备|净水/);
+  game.finish();
+  assert.match(renderHome(game.getState()),/净水<\/span><b>12/);
+});

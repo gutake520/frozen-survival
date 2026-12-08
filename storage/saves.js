@@ -11,8 +11,33 @@ export function readSave(storage){
   const raw=storage.getItem(SAVE_KEY);
   return raw===null?createState():parseSave(raw);
 }
-export function writeSave(storage,state){
+export function writeSave(storage,state,expectedRaw){
   validateState(state);
-  storage.setItem(SAVE_KEY,JSON.stringify(state));
+  if(arguments.length>=3 && storage.getItem(SAVE_KEY)!==expectedRaw){
+    throw new Error('另一个页面已更改存档，请刷新后继续。');
+  }
+  const raw=JSON.stringify(state);
+  storage.setItem(SAVE_KEY,raw);
+  return raw;
 }
 export function exportSave(state){return JSON.stringify(validateState(state),null,2);}
+
+// 同源页面串行检查并写入。普通 HTTP 的酒馆也能通过 IndexedDB 排队。
+export function withSaveLock(operation){
+  if(navigator.locks)return navigator.locks.request(SAVE_KEY,operation);
+  return new Promise((resolve,reject)=>{
+    const request=indexedDB.open(SAVE_KEY+'-lock',1);
+    request.onupgradeneeded=()=>request.result.createObjectStore('writer');
+    request.onerror=()=>reject(request.error);
+    request.onsuccess=()=>{
+      const db=request.result;
+      const transaction=db.transaction('writer','readwrite');
+      transaction.oncomplete=()=>{db.close();resolve();};
+      transaction.onabort=()=>{db.close();reject(transaction.error);};
+      // 读请求成功时本事务已取得独占写权限。
+      transaction.objectStore('writer').get('lock').onsuccess=()=>{
+        try{operation();}catch(error){reject(error);transaction.abort();}
+      };
+    };
+  });
+}
