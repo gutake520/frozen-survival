@@ -61,11 +61,12 @@ export async function mountGame(previewRoot=null){
     $('#fs-title').textContent=TITLE;
     $('#fs-time').innerHTML=`<b>第 ${String(s.time.day).padStart(2,'0')} 天</b><small>${icon('snow')} ${s.world.outdoorTemperature}°C</small>`;
     $('#fs-phase').innerHTML=PHASES.map((p,i)=>`<div class="${i===s.time.phase?'is-current':i<s.time.phase?'is-past':''}"><span></span>${p}</div>`).join('');
-    $('#fs-nav').innerHTML=NAV.map(([id,label,i])=>`<button data-nav="${id}" aria-current="${id===page?'page':'false'}">${icon(i)}<small>${label}</small></button>`).join('');
+    const inOpening=!recovery && s.opening && s.opening.stage!=='done';
+    const nav=inOpening?NAV.filter(([id])=>id==='home'||id==='settings'):NAV;
+    $('#fs-nav').classList.toggle('fs-opening-nav',Boolean(inOpening));
+    $('#fs-nav').innerHTML=nav.map(([id,label,i])=>`<button data-nav="${id}" aria-current="${id===page?'page':'false'}">${icon(i)}<small>${label}</small></button>`).join('');
     const renderers={home:()=>renderHome(s),map:()=>renderMap(s),bag:()=>renderBag(s,bagTab),person:()=>renderPerson(s,personTab),settings:()=>renderSettings(s,recovery,slot,SLOT_IDS.map(id=>slotSummary(window.localStorage,id)))};
-    const opening=page!=='settings' && !recovery && s.opening && s.opening.stage!=='done';
-    $('#fs-nav').hidden=Boolean(!recovery && s.opening && s.opening.stage!=='done');
-    $('[data-cmd="slots"]').textContent='存档 '+slot;
+    const opening=inOpening && page!=='settings';
     if(opening && s.opening.stage==='story'){content.innerHTML=renderStory();return;}
     if(opening || (page==='rooms' && s.opening && !s.activeAction)){
       content.innerHTML=renderRooms(s,s.opening.searched.includes(selectedRoom)?selectedRoom:s.opening.searched.at(-1));
@@ -86,7 +87,6 @@ export async function mountGame(previewRoot=null){
     message();
     try{
       switch(cmd){
-        case 'slots': goto(page==='settings'?'home':'settings');break;
         case 'refresh': await run(()=>{window.sessionStorage.setItem(refreshKey,String(slot));window.location.reload();});break;
         case 'switch-slot': {
           const id=Number(el.dataset.id);
