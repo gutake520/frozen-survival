@@ -60,3 +60,6 @@
 #fs-panel .fs-button-row button{flex:1 1 auto;}
 #fs-panel .fs-demo-note{padding:8px 9px;background:#e8eff3;border-left:2px solid #91a9ba;color:#536a79;font-size:12px;line-height:1.6;margin:9px 0;}
 @media(max-width:360px){#fs-panel .fs-header{padding:12px 10px}#fs-panel h1{font-size:21px}#fs-panel #fs-content{padding:8px}#fs-panel .fs-card{padding:10px}#fs-panel .fs-phase{padding:8px}#fs-panel .fs-header-right{gap:5px}}
+
+#fs-panel .fs-header-right button{padding:4px 6px;white-space:nowrap}
+@media(max-width:400px){#fs-panel .fs-header{flex-wrap:wrap;row-gap:4px}#fs-panel .fs-header-right{margin-left:auto}}

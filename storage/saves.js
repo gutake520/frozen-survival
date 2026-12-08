@@ -1,5 +1,28 @@
+import { PHASES } from '../data/balance.js';
 import { createState, validateState } from '../core/state.js';
 export const SAVE_KEY='frozen-survival:save:v1';
+export const SLOT_IDS=[1,2,3,4,5];
+const ACTIVE_KEY=SAVE_KEY+':active';
+export function slotKey(id){
+  if(!SLOT_IDS.includes(id))throw new Error('存档位无效。');
+  return id===1?SAVE_KEY:SAVE_KEY+':'+id;
+}
+export function currentSlot(storage){
+  const id=Number(storage.getItem(ACTIVE_KEY));
+  return SLOT_IDS.includes(id)?id:1;
+}
+export function rememberSlot(storage,id){
+  slotKey(id);
+  storage.setItem(ACTIVE_KEY,String(id));
+}
+export function slotSummary(storage,id){
+  try{
+    const raw=storage.getItem(slotKey(id));
+    if(raw===null)return '空档';
+    const state=parseSave(raw);
+    return '第 '+state.time.day+' 天 · '+PHASES[state.time.phase];
+  }catch{return '读取失败';}
+}
 export const MAX_SAVE_SIZE=1024*1024;
 export function parseSave(text){
   if(typeof text!=='string'||text.length>MAX_SAVE_SIZE)throw new Error('存档文件过大或格式无效。');
@@ -11,13 +34,13 @@ export function readSave(storage){
   const raw=storage.getItem(SAVE_KEY);
   return raw===null?createState():parseSave(raw);
 }
-export function writeSave(storage,state,expectedRaw){
+export function writeSave(storage,state,expectedRaw,id=1){
   validateState(state);
-  if(arguments.length>=3 && storage.getItem(SAVE_KEY)!==expectedRaw){
+  if(arguments.length>=3 && storage.getItem(slotKey(id))!==expectedRaw){
     throw new Error('另一个页面已更改存档，请刷新后继续。');
   }
   const raw=JSON.stringify(state);
-  storage.setItem(SAVE_KEY,raw);
+  storage.setItem(slotKey(id),raw);
   return raw;
 }
 export function exportSave(state){return JSON.stringify(validateState(state),null,2);}

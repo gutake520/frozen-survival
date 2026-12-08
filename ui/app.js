@@ -1,7 +1,7 @@
 import { PHASES, TITLE } from '../data/balance.js';
 import { createState } from '../core/state.js';
 import { createActions } from '../core/actions.js';
-import { SAVE_KEY,parseSave,writeSave,withSaveLock } from '../storage/saves.js';
+import { slotKey,currentSlot,rememberSlot,SLOT_IDS,slotSummary,parseSave,writeSave,withSaveLock } from '../storage/saves.js';
 import { downloadSave,importFile } from '../storage/backup.js';
 import { icon } from './icons.js';
 import { renderHome } from './pages/home.js';
@@ -21,16 +21,36 @@ export async function mountGame(previewRoot=null){
   (previewRoot||document.body).append(panel);
   const $=selector=>panel.querySelector(selector), content=$('#fs-content'), notice=$('#fs-notice');
   let selectedRoom=null;
-  let page='home',bagTab='warehouse',personTab='self',recovery=false,initial,expectedRaw;
-  try{
-    expectedRaw=window.localStorage.getItem(SAVE_KEY);
-    initial=expectedRaw===null?createState():parseSave(expectedRaw);
-  }catch{initial=createState();recovery=true;page='settings';}
+  let page='home',bagTab='warehouse',personTab='self',recovery=false,slot=1,game;
   function message(text=''){notice.textContent=text;notice.hidden=!text;}
-  const game=createActions({initial,persist:state=>{
-    if(recovery)throw new Error('请先恢复存档或重新开始。');
-    expectedRaw=writeSave(window.localStorage,state,expectedRaw);
-  },onChange:()=>render()});
+  function loadSlot(id){
+    let raw, initial;
+    recovery=false;
+    try{
+      raw=window.localStorage.getItem(slotKey(id));
+      initial=raw===null?createState():parseSave(raw);
+    }catch{initial=createState();recovery=true;}
+    slot=id;
+    selectedRoom=null;
+    page=recovery?'settings':'home';
+    game=createActions({initial,persist:state=>{
+      if(recovery)throw new Error('请先恢复存档或重新开始。');
+      raw=writeSave(window.localStorage,state,raw,id);
+    },onChange:render});
+  }
+  try{slot=currentSlot(window.localStorage);}catch{}
+  const refreshKey='frozen-survival:reload-slot';
+  let reloadSlot;
+  try{reloadSlot=Number(window.sessionStorage.getItem(refreshKey));}catch{}
+  const reopening=SLOT_IDS.includes(reloadSlot);
+  if(reopening){slot=reloadSlot;window.sessionStorage.removeItem(refreshKey);}
+  loadSlot(slot);
+  function run(operation,session=game){
+    return withSaveLock(()=>{
+      if(session!==game)throw new Error('存档已切换，请重新操作。');
+      return operation();
+    });
+  }
   let fab;
   if(!previewRoot){
     fab=document.createElement('button');fab.type='button';fab.id='fs-fab';fab.setAttribute('aria-label','打开末日生存游戏');fab.title=TITLE;fab.innerHTML=icon('house');
@@ -42,9 +62,10 @@ export async function mountGame(previewRoot=null){
     $('#fs-time').innerHTML=`<b>第 ${String(s.time.day).padStart(2,'0')} 天</b><small>${icon('snow')} ${s.world.outdoorTemperature}°C</small>`;
     $('#fs-phase').innerHTML=PHASES.map((p,i)=>`<div class="${i===s.time.phase?'is-current':i<s.time.phase?'is-past':''}"><span></span>${p}</div>`).join('');
     $('#fs-nav').innerHTML=NAV.map(([id,label,i])=>`<button data-nav="${id}" aria-current="${id===page?'page':'false'}">${icon(i)}<small>${label}</small></button>`).join('');
-    const renderers={home:()=>renderHome(s),map:()=>renderMap(s),bag:()=>renderBag(s,bagTab),person:()=>renderPerson(s,personTab),settings:()=>renderSettings(s,recovery)};
-    const opening=!recovery && s.opening && s.opening.stage!=='done';
-    $('#fs-nav').hidden=Boolean(opening);
+    const renderers={home:()=>renderHome(s),map:()=>renderMap(s),bag:()=>renderBag(s,bagTab),person:()=>renderPerson(s,personTab),settings:()=>renderSettings(s,recovery,slot,SLOT_IDS.map(id=>slotSummary(window.localStorage,id)))};
+    const opening=page!=='settings' && !recovery && s.opening && s.opening.stage!=='done';
+    $('#fs-nav').hidden=Boolean(!recovery && s.opening && s.opening.stage!=='done');
+    $('[data-cmd="slots"]').textContent='存档 '+slot;
     if(opening && s.opening.stage==='story'){content.innerHTML=renderStory();return;}
     if(opening || (page==='rooms' && s.opening && !s.activeAction)){
       content.innerHTML=renderRooms(s,s.opening.searched.includes(selectedRoom)?selectedRoom:s.opening.searched.at(-1));
@@ -65,30 +86,40 @@ export async function mountGame(previewRoot=null){
     message();
     try{
       switch(cmd){
-        case 'open-rooms': await withSaveLock(()=>game.openRooms());break;
+        case 'slots': goto(page==='settings'?'home':'settings');break;
+        case 'refresh': await run(()=>{window.sessionStorage.setItem(refreshKey,String(slot));window.location.reload();});break;
+        case 'switch-slot': {
+          const id=Number(el.dataset.id);
+          rememberSlot(window.localStorage,id);
+          loadSlot(id);render();content.scrollTop=0;
+          break;
+        }
+        case 'open-rooms': await run(()=>game.openRooms());break;
         case 'rooms': goto('rooms');break;
         case 'search-room':
-          if(!game.getState().opening.searched.includes(id))await withSaveLock(()=>game.searchRoom(id));
+          if(!game.getState().opening.searched.includes(id))await run(()=>game.searchRoom(id));
           selectedRoom=id;render();break;
         case 'close': if(fab){panel.hidden=true;fab.hidden=false;fab.focus();}break;
-        case 'start': await withSaveLock(()=>game.start(id));goto(id==='explore'?'map':'home');break;
-        case 'step': await withSaveLock(()=>game.step(id));break;
-        case 'finish': await withSaveLock(()=>game.finish());goto('home');break;
-        case 'cancel': await withSaveLock(()=>game.cancel());goto('home');break;
+        case 'start': await run(()=>game.start(id));goto(id==='explore'?'map':'home');break;
+        case 'step': await run(()=>game.step(id));break;
+        case 'finish': await run(()=>game.finish());goto('home');break;
+        case 'cancel': await run(()=>game.cancel());goto('home');break;
         case 'bag-tab': if(id==='warehouse'&&game.getState().activeAction?.id==='explore'){message('外出期间不能查看仓库。');break;}bagTab=id;render();break;
         case 'person-tab': personTab=id;render();break;
-        case 'transfer': {const n=Number(el.closest('[data-item-row]').querySelector('input').value);await withSaveLock(()=>game.transfer(el.dataset.from,id,n));break;}
-        case 'save': await withSaveLock(()=>game.save());message('存档已保存。');break;
+        case 'transfer': {const n=Number(el.closest('[data-item-row]').querySelector('input').value);await run(()=>game.transfer(el.dataset.from,id,n));break;}
+        case 'save': await run(()=>game.save());message('存档已保存。');break;
         case 'export': if(!recovery)downloadSave(game.getState());break;
         case 'import': $('#fs-import').click();break;
-        case 'restart': if(window.confirm('确定重新开始？当前本地存档将被替换，请先导出备份。')){await withSaveLock(()=>handleRecovery(()=>game.restart()));goto('home');message('已开始新的生存记录。');}break;
+        case 'restart': if(window.confirm('确定重新开始？当前本地存档将被替换，请先导出备份。')){await run(()=>handleRecovery(()=>game.restart()));goto('home');message('已开始新的生存记录。');}break;
       }
     }catch(error){message(error.message||'操作未完成，请重试。');}
   });
   panel.addEventListener('change',async event=>{
     if(event.target.id!=='fs-import')return;
     const file=event.target.files?.[0];event.target.value='';if(!file)return;
-    try{const state=await importFile(file);if(!window.confirm(`导入第 ${state.time.day} 天的存档？当前存档会被替换。`))return;await withSaveLock(()=>handleRecovery(()=>game.importSave(state)));goto('home');message('存档已导入。');}catch(error){message(error.message||'导入失败。');}
+    const session=game;
+    try{const state=await importFile(file);if(session!==game)return;if(!window.confirm(`导入第 ${state.time.day} 天的存档？当前存档会被替换。`))return;await run(()=>handleRecovery(()=>game.importSave(state)),session);goto('home');message('存档已导入。');}catch(error){message(error.message||'导入失败。');}
   });
+  if(reopening && fab){fab.hidden=true;panel.hidden=false;}
   render();if(recovery)message('存档读取失败，原记录不会被自动覆盖。');
 }
