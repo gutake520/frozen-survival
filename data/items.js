@@ -1,8 +1,13 @@
 export const ITEMS = {
+  coat:{ name:'厚衣服', icon:'bag' },
+  oldPack:{ name:'旧背包', icon:'bag' },
+  bat:{ name:'棒球棒', icon:'tools' },
+  knife:{ name:'菜刀', icon:'tools' },
+  noodles:{ name:'方便面', icon:'food' },
   food: { name:'食物', icon:'food' },
   water: { name:'净水', icon:'water' },
   fuel: { name:'燃料', icon:'fuel' },
   material: { name:'建材', icon:'material' },
   medicine: { name:'药品', icon:'medical' }
 };
-export const INITIAL_INVENTORY = { warehouse:{food:8,water:12,fuel:6,material:15,medicine:3}, backpack:{} };
+export const INITIAL_INVENTORY = { warehouse:{}, backpack:{} };

@@ -9,6 +9,7 @@ import { renderMap } from './pages/map.js';
 import { renderBag } from './pages/bag.js';
 import { renderPerson } from './pages/person.js';
 import { renderSettings } from './pages/settings.js';
+import { renderStory, renderRooms } from './pages/rooms.js';
 const NAV=[['home','主页','house'],['map','地图','map'],['bag','背包','bag'],['person','人物','person'],['settings','设置','settings']];
 
 export async function mountGame(previewRoot=null){
@@ -19,6 +20,7 @@ export async function mountGame(previewRoot=null){
   const panel=template.content.firstElementChild;
   (previewRoot||document.body).append(panel);
   const $=selector=>panel.querySelector(selector), content=$('#fs-content'), notice=$('#fs-notice');
+  let selectedRoom=null;
   let page='home',bagTab='warehouse',personTab='self',recovery=false,initial,expectedRaw;
   try{
     expectedRaw=window.localStorage.getItem(SAVE_KEY);
@@ -41,6 +43,14 @@ export async function mountGame(previewRoot=null){
     $('#fs-phase').innerHTML=PHASES.map((p,i)=>`<div class="${i===s.time.phase?'is-current':i<s.time.phase?'is-past':''}"><span></span>${p}</div>`).join('');
     $('#fs-nav').innerHTML=NAV.map(([id,label,i])=>`<button data-nav="${id}" aria-current="${id===page?'page':'false'}">${icon(i)}<small>${label}</small></button>`).join('');
     const renderers={home:()=>renderHome(s),map:()=>renderMap(s),bag:()=>renderBag(s,bagTab),person:()=>renderPerson(s,personTab),settings:()=>renderSettings(s,recovery)};
+    const opening=!recovery && s.opening && s.opening.stage!=='done';
+    $('#fs-nav').hidden=Boolean(opening);
+    if(opening && s.opening.stage==='story'){content.innerHTML=renderStory();return;}
+    if(opening || (page==='rooms' && s.opening && !s.activeAction)){
+      content.innerHTML=renderRooms(s,s.opening.searched.includes(selectedRoom)?selectedRoom:s.opening.searched.at(-1));
+      return;
+    }
+    if(page==='rooms')page='home';
     content.innerHTML=renderers[page]();
   }
   function goto(next){page=next;message();render();content.scrollTop=0;}
@@ -55,6 +65,11 @@ export async function mountGame(previewRoot=null){
     message();
     try{
       switch(cmd){
+        case 'open-rooms': await withSaveLock(()=>game.openRooms());break;
+        case 'rooms': goto('rooms');break;
+        case 'search-room':
+          if(!game.getState().opening.searched.includes(id))await withSaveLock(()=>game.searchRoom(id));
+          selectedRoom=id;render();break;
         case 'close': if(fab){panel.hidden=true;fab.hidden=false;fab.focus();}break;
         case 'start': await withSaveLock(()=>game.start(id));goto(id==='explore'?'map':'home');break;
         case 'step': await withSaveLock(()=>game.step(id));break;

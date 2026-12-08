@@ -4,7 +4,7 @@ import { createState, validateState } from '../core/state.js';
 import { createActions } from '../core/actions.js';
 import { ACTIONS } from '../systems/actions/index.js';
 import { SAVE_KEY, parseSave, readSave, writeSave, exportSave } from '../storage/saves.js';
-function harness(){const data=new Map();const storage={getItem:k=>data.get(k)??null,setItem:(k,v)=>data.set(k,v)};const game=createActions({initial:readSave(storage),persist:s=>writeSave(storage,s)});return {game,storage,data};}
+function harness(){const data=new Map();const storage={getItem:k=>data.get(k)??null,setItem:(k,v)=>data.set(k,v)};const initial=createState();delete initial.opening;initial.inventory.warehouse={water:12,food:8,medicine:3};writeSave(storage,initial);const game=createActions({initial,persist:s=>writeSave(storage,s)});return {game,storage,data};}
 test('五个大类彼此独立，外出多个地点只消耗一个时段',()=>{
   const {game}=harness();assert.equal(ACTIONS.length,5);game.start('explore');game.step('market');game.step('hospital');assert.deepEqual(game.getState().time,{day:1,phase:0});assert.throws(()=>game.start('build'));assert.throws(()=>game.step('market'));game.finish();assert.deepEqual(game.getState().time,{day:1,phase:1});assert.match(game.getState().logs[0].text,/便利店、医院/);assert.throws(()=>game.finish());
 });
@@ -40,4 +40,16 @@ test('外出主页只展示随身物资，返家恢复仓库摘要',async()=>{
   assert.doesNotMatch(html,/资源储备|净水/);
   game.finish();
   assert.match(renderHome(game.getState()),/净水<\/span><b>12/);
+});
+test('序章可续档，搜家不耗时，返家可补搜且不重复发物资',()=>{
+  const game=createActions({initial:createState(),persist:()=>{}});
+  assert.throws(()=>game.start('explore'));
+  game.openRooms();game.searchRoom('kitchen');
+  const resumed=createActions({initial:parseSave(exportSave(game.getState())),persist:()=>{}});
+  assert.throws(()=>resumed.searchRoom('kitchen'));
+  resumed.start('explore');assert.throws(()=>resumed.searchRoom('bath'));
+  resumed.finish();
+  for(const id of ['bath','spare','bedroom','living'])resumed.searchRoom(id);
+  assert.deepEqual(resumed.getState().inventory.backpack,{knife:1,noodles:1,oldPack:1,coat:1,bat:1});
+  assert.equal(resumed.getState().time.phase,1);
 });

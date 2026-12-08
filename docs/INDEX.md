@@ -4,6 +4,7 @@
 | --- | --- | --- |
 | 安装、启动 | `manifest.json`, `index.js` | `index.html`, `ui/app.js`, `ui/shell.html` |
 | UI 尺寸、主题、侧边房屋入口 | `styles/base.css` | `style.css`, `ui/icons.js`, `ui/shell.html` |
+| 开场与住宅搜寻 | `ui/pages/rooms.js`, `data/rooms.js` | `styles/rooms.css`, `core/actions.js` |
 | 主页 | `ui/pages/home.js` | `styles/home.css`, `ui/components.js` |
 | 时间、四个行动时段 | `core/time.js` | `core/actions.js`, `data/balance.js` |
 | 行动会话、结束和取消 | `core/actions.js` | `ui/pages/action.js`, `systems/actions/index.js` |

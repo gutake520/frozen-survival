@@ -2,10 +2,11 @@ import { SAVE_VERSION, PHASES, INITIAL_STATS, INITIAL_SHELTER, INITIAL_OUTDOOR_T
 import { INITIAL_INVENTORY, ITEMS } from '../data/items.js';
 import { getAction } from '../systems/actions/index.js';
 import { inventoryUsed } from '../systems/inventory.js';
+import { ROOMS } from '../data/rooms.js';
 export function createState() {
   return { version:SAVE_VERSION, time:{day:1,phase:0}, player:{name:'幸存者',stats:{...INITIAL_STATS}},
     world:{outdoorTemperature:INITIAL_OUTDOOR_TEMPERATURE}, shelter:{...INITIAL_SHELTER},
-    inventory:structuredClone(INITIAL_INVENTORY), survivors:[], activeAction:null,
+    opening:{stage:'story',searched:[]}, inventory:structuredClone(INITIAL_INVENTORY), survivors:[], activeAction:null,
     logs:[{day:1,phase:0,text:'风雪掩盖了街道上的脚印。你在临时避难所醒来。'}], updatedAt:Date.now() };
 }
 export function addLog(state,text) {
@@ -22,6 +23,13 @@ export function validateState(s) {
   for(const key of Object.keys(INITIAL_STATS)) if(!num(s.player.stats[key],key==='temperature'?0:0,key==='temperature'?50:100)) fail();
   if(!record(s.world)||!num(s.world.outdoorTemperature,-200,100)||!record(s.shelter)) fail();
   for(const key of Object.keys(INITIAL_SHELTER)) if(!num(s.shelter[key],key==='indoorTemperature'?-200:0,key==='condition'?100:1000000))fail();
+  if(s.opening!==undefined){
+    const opening=s.opening;
+    if(!record(opening)||!['story','rooms','done'].includes(opening.stage)||!Array.isArray(opening.searched))fail();
+    if(opening.searched.some(id=>typeof id!=='string'||!Object.hasOwn(ROOMS,id))||new Set(opening.searched).size!==opening.searched.length)fail();
+    if(opening.stage==='story' && opening.searched.length)fail();
+    if(opening.stage!=='done' && s.activeAction!==null)fail();
+  }
   if(!record(s.inventory))fail();
   for(const box of Object.keys(CAPACITY)) {
     const inv=s.inventory[box];

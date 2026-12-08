@@ -9,6 +9,7 @@ export function renderHome(s){
   const supplies=outside?s.inventory.backpack:s.inventory.warehouse;
   const itemIds=outside?Object.keys(supplies):['food','water','fuel','material'];
   return `<p class="fs-atmosphere">风雪掩盖了街道上的脚印。</p>
+  ${s.opening?.stage==='done' && !s.activeAction && s.opening.searched.length<5?'<button data-cmd="rooms">继续搜寻家里</button>':''}
   ${card('生存状态',stats(s.player))}
   ${s.activeAction?renderAction(s):''}
   ${card('避难所',`<div class="fs-shelter"><div class="fs-house-mark">${icon('house')}</div><div class="fs-shelter-details"><div class="fs-shelter-stats"><div><small>室内温度</small><b>${sh.indoorTemperature}°C</b></div><div><small>防御</small><b>${sh.defense}</b></div><div><small>燃料剩余</small><b class="fs-alert">${sh.fuelHours}h</b></div></div><div class="fs-condition"><span>完好度</span><div class="fs-meter"><i style="width:${sh.condition}%"></i></div><b>${sh.condition}%</b></div></div></div>`)}
