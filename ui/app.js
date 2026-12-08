@@ -1,7 +1,7 @@
 import { PHASES, TITLE } from '../data/balance.js';
 import { createState } from '../core/state.js';
 import { createActions } from '../core/actions.js';
-import { readSave,writeSave } from '../storage/saves.js';
+import { SAVE_KEY,parseSave,writeSave,withSaveLock } from '../storage/saves.js';
 import { downloadSave,importFile } from '../storage/backup.js';
 import { icon } from './icons.js';
 import { renderHome } from './pages/home.js';
@@ -19,12 +19,15 @@ export async function mountGame(previewRoot=null){
   const panel=template.content.firstElementChild;
   (previewRoot||document.body).append(panel);
   const $=selector=>panel.querySelector(selector), content=$('#fs-content'), notice=$('#fs-notice');
-  let page='home',bagTab='warehouse',personTab='self',recovery=false,initial;
-  try{initial=readSave(window.localStorage);}catch{initial=createState();recovery=true;page='settings';}
+  let page='home',bagTab='warehouse',personTab='self',recovery=false,initial,expectedRaw;
+  try{
+    expectedRaw=window.localStorage.getItem(SAVE_KEY);
+    initial=expectedRaw===null?createState():parseSave(expectedRaw);
+  }catch{initial=createState();recovery=true;page='settings';}
   function message(text=''){notice.textContent=text;notice.hidden=!text;}
   const game=createActions({initial,persist:state=>{
     if(recovery)throw new Error('请先恢复存档或重新开始。');
-    writeSave(window.localStorage,state);
+    expectedRaw=writeSave(window.localStorage,state,expectedRaw);
   },onChange:()=>render()});
   let fab;
   if(!previewRoot){
@@ -45,7 +48,7 @@ export async function mountGame(previewRoot=null){
     const wasRecovery=recovery;recovery=false;
     try{fn();}catch(error){recovery=wasRecovery;throw error;}
   };
-  panel.addEventListener('click',event=>{
+  panel.addEventListener('click',async event=>{
     const el=event.target.closest('button');if(!el||!panel.contains(el)||el.disabled)return;
     if(el.dataset.nav){goto(el.dataset.nav);return;}
     const {cmd,id}=el.dataset;if(!cmd)return;
@@ -53,24 +56,24 @@ export async function mountGame(previewRoot=null){
     try{
       switch(cmd){
         case 'close': if(fab){panel.hidden=true;fab.hidden=false;fab.focus();}break;
-        case 'start': game.start(id);goto(id==='explore'?'map':'home');break;
-        case 'step': game.step(id);break;
-        case 'finish': game.finish();goto('home');break;
-        case 'cancel': game.cancel();goto('home');break;
+        case 'start': await withSaveLock(()=>game.start(id));goto(id==='explore'?'map':'home');break;
+        case 'step': await withSaveLock(()=>game.step(id));break;
+        case 'finish': await withSaveLock(()=>game.finish());goto('home');break;
+        case 'cancel': await withSaveLock(()=>game.cancel());goto('home');break;
         case 'bag-tab': if(id==='warehouse'&&game.getState().activeAction?.id==='explore'){message('外出期间不能查看仓库。');break;}bagTab=id;render();break;
         case 'person-tab': personTab=id;render();break;
-        case 'transfer': {const n=Number(el.closest('[data-item-row]').querySelector('input').value);game.transfer(el.dataset.from,id,n);break;}
-        case 'save': game.save();message('存档已保存。');break;
+        case 'transfer': {const n=Number(el.closest('[data-item-row]').querySelector('input').value);await withSaveLock(()=>game.transfer(el.dataset.from,id,n));break;}
+        case 'save': await withSaveLock(()=>game.save());message('存档已保存。');break;
         case 'export': if(!recovery)downloadSave(game.getState());break;
         case 'import': $('#fs-import').click();break;
-        case 'restart': if(window.confirm('确定重新开始？当前本地存档将被替换，请先导出备份。')){handleRecovery(()=>game.restart());goto('home');message('已开始新的生存记录。');}break;
+        case 'restart': if(window.confirm('确定重新开始？当前本地存档将被替换，请先导出备份。')){await withSaveLock(()=>handleRecovery(()=>game.restart()));goto('home');message('已开始新的生存记录。');}break;
       }
     }catch(error){message(error.message||'操作未完成，请重试。');}
   });
   panel.addEventListener('change',async event=>{
     if(event.target.id!=='fs-import')return;
     const file=event.target.files?.[0];event.target.value='';if(!file)return;
-    try{const state=await importFile(file);if(!window.confirm(`导入第 ${state.time.day} 天的存档？当前存档会被替换。`))return;handleRecovery(()=>game.importSave(state));goto('home');message('存档已导入。');}catch(error){message(error.message||'导入失败。');}
+    try{const state=await importFile(file);if(!window.confirm(`导入第 ${state.time.day} 天的存档？当前存档会被替换。`))return;await withSaveLock(()=>handleRecovery(()=>game.importSave(state)));goto('home');message('存档已导入。');}catch(error){message(error.message||'导入失败。');}
   });
   render();if(recovery)message('存档读取失败，原记录不会被自动覆盖。');
 }
