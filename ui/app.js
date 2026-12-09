@@ -20,7 +20,7 @@ export async function mountGame(previewRoot=null){
   const panel=template.content.firstElementChild;
   (previewRoot||document.body).append(panel);
   const $=selector=>panel.querySelector(selector), content=$('#fs-content'), notice=$('#fs-notice');
-  let selectedRoom=null;
+  let selectedRoom=null,district=null,building=null;
   let page='home',bagTab='warehouse',personTab='self',recovery=false,slot=1,game;
   function message(text=''){notice.textContent=text;notice.hidden=!text;}
   function loadSlot(id){
@@ -31,7 +31,7 @@ export async function mountGame(previewRoot=null){
       initial=raw===null?createState():parseSave(raw);
     }catch{initial=createState();recovery=true;}
     slot=id;
-    selectedRoom=null;
+    selectedRoom=null;district=null;building=null;
     page=recovery?'settings':'home';
     game=createActions({initial,persist:state=>{
       if(recovery)throw new Error('请先恢复存档或重新开始。');
@@ -59,13 +59,13 @@ export async function mountGame(previewRoot=null){
   function render(){
     const s=game.getState();
     $('#fs-title').textContent=TITLE;
-    $('#fs-time').innerHTML=`<b>第 ${String(s.time.day).padStart(2,'0')} 天</b><small>${icon('snow')} ${s.world.outdoorTemperature}°C</small>`;
+    $('#fs-time').innerHTML=`<b>第 ${String(s.time.day).padStart(2,'0')} 天</b><small>${s.world.forecast[0].type} ${s.world.outdoorTemperature}°C</small>`;
     $('#fs-phase').innerHTML=PHASES.map((p,i)=>`<div class="${i===s.time.phase?'is-current':i<s.time.phase?'is-past':''}"><span></span>${p}</div>`).join('');
     const inOpening=!recovery && s.opening && s.opening.stage!=='done';
     const nav=inOpening?NAV.filter(([id])=>id==='home'||id==='settings'):NAV;
     $('#fs-nav').classList.toggle('fs-opening-nav',Boolean(inOpening));
     $('#fs-nav').innerHTML=nav.map(([id,label,i])=>`<button data-nav="${id}" aria-current="${id===page?'page':'false'}">${icon(i)}<small>${label}</small></button>`).join('');
-    const renderers={home:()=>renderHome(s),map:()=>renderMap(s),bag:()=>renderBag(s,bagTab),person:()=>renderPerson(s,personTab),settings:()=>renderSettings(s,recovery,slot,SLOT_IDS.map(id=>slotSummary(window.localStorage,id)))};
+    const renderers={home:()=>renderHome(s),map:()=>renderMap(s,district,building),bag:()=>renderBag(s,bagTab),person:()=>renderPerson(s,personTab),settings:()=>renderSettings(s,recovery,slot,SLOT_IDS.map(id=>slotSummary(window.localStorage,id)))};
     const opening=inOpening && page!=='settings';
     if(opening && s.opening.stage==='story'){content.innerHTML=renderStory();return;}
     if(opening || (page==='rooms' && s.opening && !s.activeAction)){
@@ -87,6 +87,18 @@ export async function mountGame(previewRoot=null){
     message();
     try{
       switch(cmd){
+        case 'open-map':goto('map');break;
+        case 'districts':district=null;building=null;goto('map');break;
+        case 'district':
+          if(Number(id)>1){message('避难所等级不足，暂不支持远距离搜寻物资。');break;}
+          district=Number(id);building=null;goto('map');break;
+        case 'building':building=id;goto('map');break;
+        case 'pickup':await run(()=>game.pickup(building,id));break;
+        case 'continue':await run(()=>game.finish(true));goto('map');break;
+        case 'radio':{
+          const tomorrow=game.getState().world.forecast[1];
+          message('气象广播 · 明日'+tomorrow.type+'，气温 '+tomorrow.temp+'°C。');break;
+        }
         case 'refresh': await run(()=>{window.sessionStorage.setItem(refreshKey,String(slot));window.location.reload();});break;
         case 'switch-slot': {
           const id=Number(el.dataset.id);

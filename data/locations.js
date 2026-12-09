@@ -1,8 +1,10 @@
-// 地图入口占位：不含掉落、丧尸、距离与事件概率。
-export const LOCATIONS = [
-  { id:'market', name:'便利店', description:'货架与收银台已被冰霜覆盖。', icon:'store' },
-  { id:'residential', name:'居民楼', description:'半掩的楼门通向一片寂静。', icon:'house' },
-  { id:'hospital', name:'医院', description:'大厅里散落着空药盒。', icon:'medical' },
-  { id:'factory', name:'废弃工厂', description:'黑暗的厂房深处传来风声。', icon:'tools' },
-  { id:'police', name:'警局', description:'卷帘门已损坏，内部情况未知。', icon:'shield' }
+export const DISTRICTS=['槐井里','望春街','白石坡','北堰','钟楼巷','三岔口'];
+export const LOCATIONS=[
+  {id:'residential',district:0,name:'三号楼',description:'楼道里几扇门虚掩着。',loot:['coat','material']},
+  {id:'market',district:0,name:'福来杂货铺',description:'柜台后还留着几排货架。',loot:['water','food']},
+  {id:'hospital',district:0,name:'春生诊所',description:'配药室的抽屉散落在地上。',loot:['medicine']},
+  {id:'mall',district:1,name:'新春百货',description:'积雪压弯了春季大促的招牌。',loot:['food','coat']},
+  {id:'electronics',district:1,name:'永明电器行',description:'柜台上摞着断电的旧机器。',loot:['material']},
+  {id:'inn',district:1,name:'顺和旅馆',description:'值班室后面是一排客房。',loot:['water','coat']}
 ];
+export const RADIO_SITES=['residential','market','electronics','inn'];

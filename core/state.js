@@ -3,9 +3,11 @@ import { INITIAL_INVENTORY, ITEMS } from '../data/items.js';
 import { getAction } from '../systems/actions/index.js';
 import { inventoryUsed } from '../systems/inventory.js';
 import { ROOMS } from '../data/rooms.js';
+import { initWorld,RANGES } from '../systems/weather.js';
+import { LOCATIONS,RADIO_SITES } from '../data/locations.js';
 export function createState() {
   return { version:SAVE_VERSION, time:{day:1,phase:0}, player:{name:'幸存者',stats:{...INITIAL_STATS}},
-    world:{outdoorTemperature:INITIAL_OUTDOOR_TEMPERATURE}, shelter:{...INITIAL_SHELTER},
+    world:initWorld(INITIAL_OUTDOOR_TEMPERATURE), shelter:{...INITIAL_SHELTER},
     opening:{stage:'story',searched:[]}, inventory:structuredClone(INITIAL_INVENTORY), survivors:[], activeAction:null,
     logs:[{day:1,phase:0,text:'风雪掩盖了街道上的脚印。你在临时避难所醒来。'}], updatedAt:Date.now() };
 }
@@ -22,6 +24,18 @@ export function validateState(s) {
   if (!record(s) || s.version!==SAVE_VERSION || !timeValid(s.time) || !record(s.player) || !str(s.player.name,60) || !record(s.player.stats)) fail();
   for(const key of Object.keys(INITIAL_STATS)) if(!num(s.player.stats[key],key==='temperature'?0:0,key==='temperature'?50:100)) fail();
   if(!record(s.world)||!num(s.world.outdoorTemperature,-200,100)||!record(s.shelter)) fail();
+  if(s.world.forecast===undefined){
+    Object.assign(s.world,initWorld(s.world.outdoorTemperature));
+    if(s.activeAction?.id==='explore' && Array.isArray(s.activeAction.steps)){
+      s.activeAction.steps=s.activeAction.steps.map(id=>({factory:'electronics',police:'inn'})[id]??id);
+      for(const id of s.activeAction.steps)if(LOCATIONS.some(l=>l.id===id))s.world.search.counts[id]=1;
+    }
+  }
+  const {forecast,search,radioFound}=s.world;
+  if(!Array.isArray(forecast)||forecast.length!==3||forecast.some(w=>!record(w)||!Object.hasOwn(RANGES,w.type)||!num(w.temp,-200,100))||forecast[0].temp!==s.world.outdoorTemperature)fail();
+  if(typeof radioFound!=='boolean'||!record(search)||!record(search.counts)||!record(search.ground)||!(search.radioSite===null||RADIO_SITES.includes(search.radioSite)))fail();
+  for(const [id,n] of Object.entries(search.counts))if(!LOCATIONS.some(l=>l.id===id)||!Number.isInteger(n)||n<0||n>24)fail();
+  for(const [id,items] of Object.entries(search.ground))if(!LOCATIONS.some(l=>l.id===id)||!Array.isArray(items)||items.length>4||items.some(item=>!Object.hasOwn(ITEMS,item)))fail();
   for(const key of Object.keys(INITIAL_SHELTER)) if(!num(s.shelter[key],key==='indoorTemperature'?-200:0,key==='condition'?100:1000000))fail();
   if(s.opening!==undefined){
     const opening=s.opening;
@@ -39,7 +53,7 @@ export function validateState(s) {
   if(s.activeAction!==null) {
     if(!record(s.activeAction))fail();
     const action=getAction(s.activeAction.id), steps=s.activeAction.steps;
-    if(!action||!Array.isArray(steps)||steps.length>action.options.length||new Set(steps).size!==steps.length||steps.some(id=>!action.options.some(opt=>opt.id===id)))fail();
+    if(!action||!Array.isArray(steps)||steps.length>action.options.length||(action.id!=='explore' && new Set(steps).size!==steps.length)||steps.some(id=>!action.options.some(opt=>opt.id===id)))fail();
   }
   if(!Array.isArray(s.logs)||s.logs.length>LOG_LIMIT||s.logs.some(log=>!timeValid(log)||!str(log.text,500))||!num(s.updatedAt,0,Number.MAX_SAFE_INTEGER))fail();
   return s;

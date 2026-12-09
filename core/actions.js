@@ -7,6 +7,8 @@ import { ROOMS } from '../data/rooms.js';
 import { CAPACITY } from '../data/balance.js';
 import { inventoryUsed } from '../systems/inventory.js';
 
+import { LOCATIONS } from '../data/locations.js';
+import { nextDay } from '../systems/weather.js';
 // 唯一写状态入口：检查 -> 保存 -> 发布；保存失败不会提交内存变更。
 export function createActions({ initial, persist, onChange }) {
   let state=validateState(initial);
@@ -47,17 +49,38 @@ export function createActions({ initial, persist, onChange }) {
     step(id){return update(s=>{
       const active=s.activeAction, action=getAction(active?.id);
       const option=action?.options.find(o=>o.id===id);
+      if(option && active.id==='explore'){
+        if(active.steps.length>=6)throw new Error('请选择继续搜寻或返回避难所。');
+        const daily=s.world.search, count=daily.counts[id]||0;
+        const finds=daily.ground[id]??=[];
+        if(Math.random()<([0.9,0.6,0.3][count]||0))finds.push(option.loot[Math.floor(Math.random()*option.loot.length)]);
+        if(daily.radioSite===id){finds.push('radio');daily.radioSite=null;}
+        daily.counts[id]=count+1;
+        active.steps.push(id);
+        return;
+      }
       if(!option || active.steps.includes(id))throw new Error('该操作不可用或已经记录。');
       active.steps.push(id); // 原型只记录选择，不计算物资、治疗、搜刮等收益。
     });},
-    finish(){return update(s=>{
+    pickup(id,item){return update(s=>{
+      const pile=s.world.search.ground[id];
+      if(s.activeAction?.id!=='explore'||!LOCATIONS.some(l=>l.id===id)||!pile?.includes(item))throw new Error('这里没有这件物资。');
+      const bag=s.inventory.backpack;
+      if(inventoryUsed(bag)>=CAPACITY.backpack)throw new Error('随身背包已满。');
+      pile.splice(pile.indexOf(item),1);
+      bag[item]=(bag[item]||0)+1;
+      if(item==='radio')s.world.radioFound=true;
+    });},
+    finish(keepSearching=false){return update(s=>{
       const active=s.activeAction;
       if(!active)throw new Error('当前没有行动。');
       const action=getAction(active.id);
       const details=active.steps.map(id=>action.options.find(o=>o.id===id).name).join('、');
-      addLog(s,`完成${action.name}${details?'：'+details:''}（演示）。`);
-      s.activeAction=null;
+      addLog(s,`完成${action.name}${details?'：'+details:''}。`);
+      if(keepSearching && (active.id!=='explore'||active.steps.length!==6))throw new Error('搜满六次才能继续下一时段。');
+      s.activeAction=keepSearching?{id:'explore',steps:[]}:null;
       advancePhase(s.time);
+      if(s.time.phase===0)nextDay(s.world);
     });},
     cancel(){return update(s=>{if(!s.activeAction || s.activeAction.steps.length)throw new Error('已有行动记录，请正常结束。');s.activeAction=null;});},
     transfer(from,id,n){return update(s=>transferItem(s,from,id,n));},

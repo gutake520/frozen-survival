@@ -11,6 +11,7 @@
 | 建造 | `systems/actions/build.js` | `ui/pages/action.js` |
 | 治疗 | `systems/actions/treat.js` | `ui/pages/action.js` |
 | 休息 | `systems/actions/rest.js` | `ui/pages/action.js` |
+| 三日天气、收音机刷新 | `systems/weather.js` | `core/actions.js`, `core/state.js` |
 | 外出探索 | `systems/actions/explore.js` | `data/locations.js`, `ui/pages/map.js` |
 | 加固安全屋 | `systems/actions/fortify.js` | `ui/pages/action.js` |
 | 仓库、随身背包、物资转移 | `systems/inventory.js` | `data/items.js`, `ui/pages/bag.js`, `data/balance.js` |

@@ -4,6 +4,7 @@ import { icon } from '../icons.js';
 export function renderAction(state){
   const active=state.activeAction;
   if(!active)return '';
+  if(active.id==='explore')return card('外出探索 · '+active.steps.length+'/6',button('查看地图','open-map'));
   const action=getAction(active.id);
   return card(`${icon(action.icon)} ${action.name}进行中`,
     `<p class="fs-muted">同一行动内可选择多个子操作，结束时才推进一个时段。</p>

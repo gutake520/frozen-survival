@@ -11,6 +11,7 @@ export function renderHome(s){
   return `<p class="fs-atmosphere">风雪掩盖了街道上的脚印。</p>
   ${s.opening?.stage==='done' && !s.activeAction && s.opening.searched.length<5?'<button data-cmd="rooms">继续搜寻家里</button>':''}
   ${card('生存状态',stats(s.player))}
+  ${s.world.radioFound && !outside?'<button data-cmd="radio">收听明日天气预报</button>':''}
   ${s.activeAction?renderAction(s):''}
   ${card('避难所',`<div class="fs-shelter"><div class="fs-house-mark">${icon('house')}</div><div class="fs-shelter-details"><div class="fs-shelter-stats"><div><small>室内温度</small><b>${sh.indoorTemperature}°C</b></div><div><small>防御</small><b>${sh.defense}</b></div><div><small>燃料剩余</small><b class="fs-alert">${sh.fuelHours}h</b></div></div><div class="fs-condition"><span>完好度</span><div class="fs-meter"><i style="width:${sh.condition}%"></i></div><b>${sh.condition}%</b></div></div></div>`)}
   ${card(outside?'随身物资':'资源储备',itemIds.length?`<div class="fs-resources">${itemIds.map(id=>`<div>${icon(ITEMS[id].icon)}<span>${ITEMS[id].name}</span><b>${supplies[id]||0}</b></div>`).join('')}</div>`:'<p class="fs-muted">随身背包是空的。</p>')}

@@ -1,4 +1,5 @@
 export const ITEMS = {
+  radio:{name:'收音机',icon:'bag'},
   coat:{ name:'厚衣服', icon:'bag' },
   oldPack:{ name:'旧背包', icon:'bag' },
   bat:{ name:'棒球棒', icon:'tools' },
