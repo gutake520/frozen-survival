@@ -1,12 +1,12 @@
 import { SAVE_VERSION, PHASES, INITIAL_STATS, INITIAL_SHELTER, INITIAL_OUTDOOR_TEMPERATURE, CAPACITY, LOG_LIMIT } from '../data/balance.js';
-import { INITIAL_INVENTORY, ITEMS } from '../data/items.js';
+import { INITIAL_INVENTORY, ITEMS, PACKS } from '../data/items.js';
 import { getAction } from '../systems/actions/index.js';
-import { inventoryUsed } from '../systems/inventory.js';
+import { inventoryUsed, capacity } from '../systems/inventory.js';
 import { ROOMS } from '../data/rooms.js';
 import { initWorld,RANGES } from '../systems/weather.js';
 import { LOCATIONS,RADIO_SITES } from '../data/locations.js';
 export function createState() {
-  return { version:SAVE_VERSION, time:{day:1,phase:0}, player:{name:'幸存者',stats:{...INITIAL_STATS}},
+  return { version:SAVE_VERSION, time:{day:1,phase:0}, player:{pack:null,name:'幸存者',stats:{...INITIAL_STATS}},
     world:initWorld(INITIAL_OUTDOOR_TEMPERATURE), shelter:{...INITIAL_SHELTER},
     opening:{stage:'story',searched:[]}, inventory:structuredClone(INITIAL_INVENTORY), survivors:[], activeAction:null,
     logs:[{day:1,phase:0,text:'风雪掩盖了街道上的脚印。你在临时避难所醒来。'}], updatedAt:Date.now() };
@@ -45,9 +45,26 @@ export function validateState(s) {
     if(opening.stage!=='done' && s.activeAction!==null)fail();
   }
   if(!record(s.inventory))fail();
+  const {warehouse,backpack}=s.inventory;
+  if(!record(warehouse)||!record(backpack))fail();
+  if(s.player.pack===undefined){
+    const owned=!s.opening || s.opening.searched.includes('spare') || warehouse.oldPack || backpack.oldPack;
+    delete warehouse.oldPack;
+    delete backpack.oldPack;
+    s.player.pack=owned?'oldPack':null;
+    if(!owned){
+      // 旧版允许无包携带。仓库装不下时保留原有携带能力，避免丢物资。
+      if(inventoryUsed(warehouse)+inventoryUsed(backpack)>CAPACITY.warehouse)s.player.pack='oldPack';
+      else{
+        for(const [id,n] of Object.entries(backpack))warehouse[id]=(warehouse[id]||0)+n;
+        s.inventory.backpack={};
+      }
+    }
+  }
+  if(s.player.pack!==null && !Object.hasOwn(PACKS,s.player.pack))fail();
   for(const box of Object.keys(CAPACITY)) {
     const inv=s.inventory[box];
-    if(!record(inv)||Object.entries(inv).some(([id,n])=>!Object.hasOwn(ITEMS,id)||!Number.isSafeInteger(n)||n<=0)||inventoryUsed(inv)>CAPACITY[box])fail();
+    if(!record(inv)||Object.entries(inv).some(([id,n])=>!Object.hasOwn(ITEMS,id)||!Number.isSafeInteger(n)||n<=0)||inventoryUsed(inv)>capacity(s,box))fail();
   }
   if(!Array.isArray(s.survivors)||s.survivors.length>500||s.survivors.some(p=>!record(p)||!str(p.name,60)||!str(p.profession,60)))fail();
   if(s.activeAction!==null) {

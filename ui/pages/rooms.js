@@ -1,5 +1,5 @@
 import { ROOMS } from '../../data/rooms.js';
-import { ITEMS } from '../../data/items.js';
+import { ITEMS, PACKS } from '../../data/items.js';
 import { button, card } from '../components.js';
 
 export function renderStory(){
@@ -18,6 +18,7 @@ export function renderRooms(s,selected){
   const loot=room?.loot.map(id=>ITEMS[id].name+' ×1').join('、');
   return `<h2>搜索房间</h2><p class="fs-muted">点选房间，搜寻能带走的物资。</p>
     <div class="fs-plan">${tiles}</div>
-    ${room?card(room.name,`<p>${room.text}</p><small>${loot?'已拾取 · '+loot:'没有找到物资'}</small>`):''}
+    ${room?card(room.name,`<p>${room.text}</p><small>${room.pack?'已解锁随身背包 · '+PACKS[room.pack].capacity+' 格':loot?'搜得 · '+loot:'没有找到物资'}</small>`):''}
+    ${s.player.pack?'<button data-nav="bag">整理随身物资</button>':'<p class="fs-muted">尚未找到背包，屋内搜到的物资先存入仓库。</p>'}
     ${button('出门找物资','start','explore','class="fs-primary"')}`;
 }

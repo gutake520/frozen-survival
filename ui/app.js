@@ -66,7 +66,7 @@ export async function mountGame(previewRoot=null){
     $('#fs-nav').classList.toggle('fs-opening-nav',Boolean(inOpening));
     $('#fs-nav').innerHTML=nav.map(([id,label,i])=>`<button data-nav="${id}" aria-current="${id===page?'page':'false'}">${icon(i)}<small>${label}</small></button>`).join('');
     const renderers={home:()=>renderHome(s),map:()=>renderMap(s,district,building),bag:()=>renderBag(s,bagTab),person:()=>renderPerson(s,personTab),settings:()=>renderSettings(s,recovery,slot,SLOT_IDS.map(id=>slotSummary(window.localStorage,id)))};
-    const opening=inOpening && page!=='settings';
+    const opening=inOpening && page!=='settings' && page!=='bag';
     if(opening && s.opening.stage==='story'){content.innerHTML=renderStory();return;}
     if(opening || (page==='rooms' && s.opening && !s.activeAction)){
       content.innerHTML=renderRooms(s,s.opening.searched.includes(selectedRoom)?selectedRoom:s.opening.searched.at(-1));
@@ -112,7 +112,8 @@ export async function mountGame(previewRoot=null){
           if(!game.getState().opening.searched.includes(id))await run(()=>game.searchRoom(id));
           selectedRoom=id;render();break;
         case 'close': if(fab){panel.hidden=true;fab.hidden=false;fab.focus();}break;
-        case 'start': await run(()=>game.start(id));goto(id==='explore'?'map':'home');break;
+        case 'start': if(id==='explore' && !game.getState().player.pack && !window.confirm('没有背包，您无法带回物品。仍要出门吗？'))break;
+          await run(()=>game.start(id));goto(id==='explore'?'map':'home');break;
         case 'step': await run(()=>game.step(id));break;
         case 'finish': await run(()=>game.finish());goto('home');break;
         case 'cancel': await run(()=>game.cancel());goto('home');break;

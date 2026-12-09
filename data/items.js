@@ -1,7 +1,7 @@
 export const ITEMS = {
   radio:{name:'收音机',icon:'bag'},
   coat:{ name:'厚衣服', icon:'bag' },
-  oldPack:{ name:'旧背包', icon:'bag' },
+
   bat:{ name:'棒球棒', icon:'tools' },
   knife:{ name:'菜刀', icon:'tools' },
   noodles:{ name:'方便面', icon:'food' },
@@ -11,4 +11,5 @@ export const ITEMS = {
   material: { name:'建材', icon:'material' },
   medicine: { name:'药品', icon:'medical' }
 };
+export const PACKS={oldPack:{name:'旧背包',capacity:12}};
 export const INITIAL_INVENTORY = { warehouse:{}, backpack:{} };

@@ -4,8 +4,7 @@ import { getAction } from '../systems/actions/index.js';
 import { transferItem } from '../systems/inventory.js';
 
 import { ROOMS } from '../data/rooms.js';
-import { CAPACITY } from '../data/balance.js';
-import { inventoryUsed } from '../systems/inventory.js';
+import { inventoryUsed, capacity } from '../systems/inventory.js';
 
 import { LOCATIONS } from '../data/locations.js';
 import { nextDay } from '../systems/weather.js';
@@ -31,8 +30,11 @@ export function createActions({ initial, persist, onChange }) {
     searchRoom(id){return update(s=>{
       if(!s.opening || s.opening.stage==='story' || s.activeAction || !Object.hasOwn(ROOMS,id))throw new Error('当前不能搜寻房间。');
       if(s.opening.searched.includes(id))throw new Error('这个房间已经搜过。');
-      const room=ROOMS[id], bag=s.inventory.backpack;
-      if(inventoryUsed(bag)+room.loot.length>CAPACITY.backpack)throw new Error('背包空间不足，请先整理背包。');
+      const room=ROOMS[id];
+      if(room.pack && !s.player.pack)s.player.pack=room.pack;
+      const box=s.player.pack?'backpack':'warehouse';
+      const bag=s.inventory[box];
+      if(inventoryUsed(bag)+room.loot.length>capacity(s,box))throw new Error('空间不足，请先整理物资。');
       for(const item of room.loot)bag[item]=(bag[item]||0)+1;
       s.opening.searched.push(id);
       addLog(s,'搜寻了'+room.name+'。');
@@ -66,7 +68,8 @@ export function createActions({ initial, persist, onChange }) {
       const pile=s.world.search.ground[id];
       if(s.activeAction?.id!=='explore'||!LOCATIONS.some(l=>l.id===id)||!pile?.includes(item))throw new Error('这里没有这件物资。');
       const bag=s.inventory.backpack;
-      if(inventoryUsed(bag)>=CAPACITY.backpack)throw new Error('随身背包已满。');
+      if(!s.player.pack)throw new Error('没有背包，您无法带回物品。');
+      if(inventoryUsed(bag)>=capacity(s,'backpack'))throw new Error('随身背包已满。');
       pile.splice(pile.indexOf(item),1);
       bag[item]=(bag[item]||0)+1;
       if(item==='radio')s.world.radioFound=true;
