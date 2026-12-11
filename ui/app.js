@@ -66,6 +66,17 @@ export async function mountGame(previewRoot=null){
     $('#fs-nav').classList.toggle('fs-opening-nav',Boolean(inOpening));
     $('#fs-nav').innerHTML=nav.map(([id,label,i])=>`<button data-nav="${id}" aria-current="${id===page?'page':'false'}">${icon(i)}<small>${label}</small></button>`).join('');
     const renderers={home:()=>renderHome(s),map:()=>renderMap(s,district,building),bag:()=>renderBag(s,bagTab),person:()=>renderPerson(s,personTab),settings:()=>renderSettings(s,recovery,slot,SLOT_IDS.map(id=>slotSummary(window.localStorage,id)))};
+    if(!recovery && page!=='settings' && s.player.stats.health<=0){
+      content.innerHTML=`<section class="fs-card"><h2>生存结束</h2><p>你的记录停在第 ${s.time.day} 天的${PHASES[s.time.phase]}。</p><button data-cmd="restart">重新开始</button></section>`;
+      return;
+    }
+    if(!recovery && page!=='settings' && s.player.stats.energy<=0){
+      const outside=s.activeAction?.id==='explore';
+      const cmd=s.activeAction?'finish':'start';
+      const label=outside?'返回避难所并结束':s.activeAction?'结束休息':'在避难所休息';
+      content.innerHTML=`<section class="fs-card"><h2>精力耗尽</h2><p>休息一个时段可恢复 15 精力。</p><button data-cmd="${cmd}" data-id="rest">${label}</button></section>`;
+      return;
+    }
     const opening=inOpening && page!=='settings' && page!=='bag';
     if(opening && s.opening.stage==='story'){content.innerHTML=renderStory();return;}
     if(opening || (page==='rooms' && s.opening && !s.activeAction)){
@@ -93,6 +104,11 @@ export async function mountGame(previewRoot=null){
           if(Number(id)>1){message('避难所等级不足，暂不支持远距离搜寻物资。');break;}
           district=Number(id);building=null;goto('map');break;
         case 'building':building=id;goto('map');break;
+        case 'consume':{
+          const box=el.dataset.from;
+          await run(()=>game.consume(box,id));
+          message('已使用补给。');break;
+        }
         case 'pickup':await run(()=>game.pickup(building,id));break;
         case 'continue':await run(()=>game.finish(true));goto('map');break;
         case 'radio':{

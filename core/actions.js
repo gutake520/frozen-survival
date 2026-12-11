@@ -8,6 +8,7 @@ import { inventoryUsed, capacity } from '../systems/inventory.js';
 
 import { LOCATIONS } from '../data/locations.js';
 import { nextDay } from '../systems/weather.js';
+import { SUPPLIES, settleNeeds } from '../systems/survival.js';
 // 唯一写状态入口：检查 -> 保存 -> 发布；保存失败不会提交内存变更。
 export function createActions({ initial, persist, onChange }) {
   let state=validateState(initial);
@@ -20,7 +21,13 @@ export function createActions({ initial, persist, onChange }) {
     onChange?.(state);
     return state;
   }
-  function update(fn){const draft=structuredClone(state);fn(draft);return replace(draft);}
+  function update(fn,allowExhausted=false){
+    if(state.player.stats.health<=0)throw new Error('本次生存已结束。');
+    if(!allowExhausted && state.player.stats.energy<=0)throw new Error('精力耗尽，请回避难所休息。');
+    const draft=structuredClone(state);
+    fn(draft);
+    return replace(draft);
+  }
   return {
     getState:()=>state,
     openRooms(){return update(s=>{
@@ -47,12 +54,14 @@ export function createActions({ initial, persist, onChange }) {
         s.opening.stage='done';
       }
       s.activeAction={id,steps:[]};
-    });},
+    },id==='rest');},
     step(id){return update(s=>{
       const active=s.activeAction, action=getAction(active?.id);
       const option=action?.options.find(o=>o.id===id);
       if(option && active.id==='explore'){
         if(active.steps.length>=6)throw new Error('请选择继续搜寻或返回避难所。');
+        const cost=s.world.forecast[0].type==='大雪'?4:3;
+        s.player.stats.energy=Math.max(0,s.player.stats.energy-cost);
         const daily=s.world.search, count=daily.counts[id]||0;
         const finds=daily.ground[id]??=[];
         if(Math.random()<([0.9,0.6,0.3][count]||0))finds.push(option.loot[Math.floor(Math.random()*option.loot.length)]);
@@ -63,6 +72,15 @@ export function createActions({ initial, persist, onChange }) {
       }
       if(!option || active.steps.includes(id))throw new Error('该操作不可用或已经记录。');
       active.steps.push(id); // 原型只记录选择，不计算物资、治疗、搜刮等收益。
+    });},
+    consume(box,id){return update(s=>{
+      const supply=SUPPLIES[id];
+      if(!Object.hasOwn(SUPPLIES,id)||!['warehouse','backpack'].includes(box)||!s.inventory[box][id])throw new Error('没有可用的补给。');
+      if(s.activeAction?.id==='explore' && box!=='backpack')throw new Error('外出只能使用随身物资。');
+      const stats=s.player.stats;
+      if(stats[supply.stat]>=100)throw new Error('当前状态已满。');
+      stats[supply.stat]=Math.min(100,stats[supply.stat]+supply.amount);
+      if(--s.inventory[box][id]===0)delete s.inventory[box][id];
     });},
     pickup(id,item){return update(s=>{
       const pile=s.world.search.ground[id];
@@ -81,10 +99,13 @@ export function createActions({ initial, persist, onChange }) {
       const details=active.steps.map(id=>action.options.find(o=>o.id===id).name).join('、');
       addLog(s,`完成${action.name}${details?'：'+details:''}。`);
       if(keepSearching && (active.id!=='explore'||active.steps.length!==6))throw new Error('搜满六次才能继续下一时段。');
+      const damage=settleNeeds(s.player.stats,active.id);
+      if(damage)addLog(s,'饥渴损耗：生命 −'+damage+'。');
+      if(s.player.stats.health===0){s.activeAction=null;return;}
       s.activeAction=keepSearching?{id:'explore',steps:[]}:null;
       advancePhase(s.time);
       if(s.time.phase===0)nextDay(s.world);
-    });},
+    },!keepSearching);},
     cancel(){return update(s=>{if(!s.activeAction || s.activeAction.steps.length)throw new Error('已有行动记录，请正常结束。');s.activeAction=null;});},
     transfer(from,id,n){return update(s=>transferItem(s,from,id,n));},
     save(){return replace(state);},

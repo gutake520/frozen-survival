@@ -97,3 +97,27 @@ test('居家食物储备合计方便面和食物，外出仍逐项显示随身�
   assert.match(html,/方便面<\/span><b>1<\/b>/);
   assert.doesNotMatch(html,/食物<\/span>/);
 });
+test('每次结算都检查饥渴，休息也会死亡，确认重开恢复初始状态',()=>{
+  const initial=createState();delete initial.opening;
+  Object.assign(initial.player.stats,{energy:0,hunger:8,thirst:10,health:26});
+  const game=createActions({initial,persist:()=>{}});
+  assert.throws(()=>game.start('explore'));
+  game.start('rest');game.finish();
+  assert.equal(game.getState().player.stats.health,13);
+  assert.equal(game.getState().player.stats.energy,15);
+  game.start('rest');game.finish();
+  assert.equal(game.getState().player.stats.health,0);
+  assert.throws(()=>game.start('rest'));
+  game.restart();assert.equal(game.getState().player.stats.health,100);
+});
+test('补给不推进时间，大雪搜寻耗尽精力后只能返家休息',()=>{
+  const initial=createState();delete initial.opening;initial.player.pack='oldPack';
+  initial.player.stats.energy=4;initial.world.forecast[0].type='大雪';
+  initial.inventory.backpack={noodles:1,water:1};
+  const game=createActions({initial,persist:()=>{}});
+  game.start('explore');game.consume('backpack','noodles');game.consume('backpack','water');
+  assert.equal(game.getState().player.stats.hunger,67);assert.equal(game.getState().player.stats.thirst,75);
+  game.step('market');assert.equal(game.getState().player.stats.energy,0);
+  assert.throws(()=>game.step('market'));assert.throws(()=>game.finish(true));game.finish();
+  game.start('rest');game.finish();assert.equal(game.getState().player.stats.energy,15);
+});

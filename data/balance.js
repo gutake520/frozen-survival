@@ -1,10 +1,10 @@
 // 所有数字均为界面测试占位；不代表最终生存平衡。
 export const TITLE = '霜尽之前';
-export const VERSION = '0.4.2';
+export const VERSION = '0.5.0';
 export const SAVE_VERSION = 1;
 export const PHASES = ['早晨', '正午', '傍晚', '午夜'];
-export const STAT_LABELS = { health:'生命', hunger:'饱腹', thirst:'口渴', temperature:'体温', energy:'精力' };
-export const INITIAL_STATS = { health:92, hunger:68, thirst:74, temperature:36.4, energy:56 };
+export const STAT_LABELS = { health:'生命', hunger:'饱腹', thirst:'水分', temperature:'体温', energy:'精力' };
+export const INITIAL_STATS = { health:100, hunger:55, thirst:60, temperature:36.4, energy:75 };
 export const INITIAL_SHELTER = { indoorTemperature:3, defense:42, fuelHours:12, condition:70 };
 export const INITIAL_OUTDOOR_TEMPERATURE = -18;
 export const CAPACITY = { warehouse:100, backpack:12 }; // 演示容量，按件数计算。
