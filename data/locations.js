@@ -8,3 +8,15 @@ export const LOCATIONS=[
   {id:'inn',district:1,name:'顺和旅馆',description:'值班室后面是一排客房。',loot:['water','coat']}
 ];
 export const RADIO_SITES=['residential','market','electronics','inn'];
+
+const WINTER_LOOT={residential:[30,10,5],market:[10,25,5],mall:[5,25,0]};
+export function rollLoot(location){
+  const weights=WINTER_LOOT[location.id];
+  if(weights){
+    const [wood,warmer,coal]=weights,roll=Math.random()*100;
+    if(roll<wood)return 'wood';
+    if(roll<wood+warmer)return 'warmer';
+    if(roll<wood+warmer+coal)return 'coal';
+  }
+  return location.loot[Math.floor(Math.random()*location.loot.length)];
+}

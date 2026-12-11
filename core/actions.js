@@ -6,9 +6,10 @@ import { transferItem } from '../systems/inventory.js';
 import { ROOMS } from '../data/rooms.js';
 import { inventoryUsed, capacity } from '../systems/inventory.js';
 
-import { LOCATIONS } from '../data/locations.js';
+import { LOCATIONS,rollLoot } from '../data/locations.js';
 import { nextDay } from '../systems/weather.js';
 import { SUPPLIES, settleNeeds } from '../systems/survival.js';
+import { PROJECTS,construct,FUEL_HOURS,settleHeat } from '../systems/heating.js';
 // 唯一写状态入口：检查 -> 保存 -> 发布；保存失败不会提交内存变更。
 export function createActions({ initial, persist, onChange }) {
   let state=validateState(initial);
@@ -64,14 +65,33 @@ export function createActions({ initial, persist, onChange }) {
         s.player.stats.energy=Math.max(0,s.player.stats.energy-cost);
         const daily=s.world.search, count=daily.counts[id]||0;
         const finds=daily.ground[id]??=[];
-        if(Math.random()<([0.9,0.6,0.3][count]||0))finds.push(option.loot[Math.floor(Math.random()*option.loot.length)]);
+        if(Math.random()<([0.9,0.6,0.3][count]||0))finds.push(rollLoot(option));
         if(daily.radioSite===id){finds.push('radio');daily.radioSite=null;}
         daily.counts[id]=count+1;
         active.steps.push(id);
         return;
       }
       if(!option || active.steps.includes(id))throw new Error('该操作不可用或已经记录。');
-      active.steps.push(id); // 原型只记录选择，不计算物资、治疗、搜刮等收益。
+      if(Object.hasOwn(PROJECTS,id))construct(s,id);
+      active.steps.push(id);
+    });},
+    useHeat(box,id){return update(s=>{
+      const outside=s.activeAction?.id==='explore';
+      if(!['backpack','warehouse'].includes(box)||outside && box!=='backpack'||!s.inventory[box][id])throw new Error('当前无法使用这件物资。');
+      if(id==='coat'||id==='warmer'){
+        if(s.heat[id])throw new Error('已经在使用。');
+        s.heat[id]=true;
+      }else{
+        if(outside||!Object.hasOwn(FUEL_HOURS,id)||!s.heat.built.includes('heater'))throw new Error('请先回家搭建炉子。');
+        s.shelter.fuelHours+=FUEL_HOURS[id];
+      }
+      if(--s.inventory[box][id]===0)delete s.inventory[box][id];
+    });},
+    removeCoat(){return update(s=>{
+      if(!s.heat.coat)throw new Error('没有穿厚衣服。');
+      const box=s.activeAction?.id==='explore'?'backpack':'warehouse';
+      if(inventoryUsed(s.inventory[box])>=capacity(s,box))throw new Error('没有空间收起衣服。');
+      s.heat.coat=false;s.inventory[box].coat=(s.inventory[box].coat||0)+1;
     });},
     consume(box,id){return update(s=>{
       const supply=SUPPLIES[id];
@@ -101,6 +121,7 @@ export function createActions({ initial, persist, onChange }) {
       if(keepSearching && (active.id!=='explore'||active.steps.length!==6))throw new Error('搜满六次才能继续下一时段。');
       const damage=settleNeeds(s.player.stats,active.id);
       if(damage)addLog(s,'饥渴损耗：生命 −'+damage+'。');
+      for(const event of settleHeat(s,active.id))addLog(s,event);
       if(s.player.stats.health===0){s.activeAction=null;return;}
       s.activeAction=keepSearching?{id:'explore',steps:[]}:null;
       advancePhase(s.time);

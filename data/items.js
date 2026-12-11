@@ -1,4 +1,7 @@
 export const ITEMS = {
+  wood:{name:'木材',icon:'material',category:'material'},
+  coal:{name:'煤炭',icon:'fuel',category:'fuel'},
+  warmer:{name:'暖宝宝',icon:'bag'},
   radio:{name:'收音机',icon:'bag'},
   coat:{ name:'厚衣服', icon:'bag' },
 

@@ -74,7 +74,7 @@ export async function mountGame(previewRoot=null){
       const outside=s.activeAction?.id==='explore';
       const cmd=s.activeAction?'finish':'start';
       const label=outside?'返回避难所并结束':s.activeAction?'结束休息':'在避难所休息';
-      content.innerHTML=`<section class="fs-card"><h2>精力耗尽</h2><p>休息一个时段可恢复 15 精力。</p><button data-cmd="${cmd}" data-id="rest">${label}</button></section>`;
+      content.innerHTML=`<section class="fs-card"><h2>精力耗尽</h2><p>休息一个时段可恢复 15 精力。${s.shelter.indoorTemperature<=0?'室温过低，休息将损失 5 生命。':''}</p><button data-cmd="${cmd}" data-id="rest">${label}</button></section>`;
       return;
     }
     const opening=inOpening && page!=='settings' && page!=='bag';
@@ -104,6 +104,8 @@ export async function mountGame(previewRoot=null){
           if(Number(id)>1){message('避难所等级不足，暂不支持远距离搜寻物资。');break;}
           district=Number(id);building=null;goto('map');break;
         case 'building':building=id;goto('map');break;
+        case 'use-heat':await run(()=>game.useHeat(el.dataset.from,id));message('已使用。');break;
+        case 'remove-coat':await run(()=>game.removeCoat());break;
         case 'consume':{
           const box=el.dataset.from;
           await run(()=>game.consume(box,id));

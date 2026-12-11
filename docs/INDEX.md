@@ -14,6 +14,7 @@
 | 休息 | `systems/actions/rest.js` | `ui/pages/action.js` |
 | 三日天气、收音机刷新 | `systems/weather.js` | `core/actions.js`, `core/state.js` |
 | 外出探索 | `systems/actions/explore.js` | `data/locations.js`, `ui/pages/map.js` |
+| 供暖、衣物、风险 | `systems/heating.js` | `core/actions.js`, `data/locations.js` |
 | 加固安全屋 | `systems/actions/fortify.js` | `ui/pages/action.js` |
 | 仓库、背包装备与容量、物资转移 | `systems/inventory.js` | `data/items.js`, `ui/pages/bag.js`, `data/balance.js` |
 | 人物、幸存者 | `ui/pages/person.js` | `data/survivors.js`, `core/state.js` |

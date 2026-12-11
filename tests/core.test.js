@@ -4,7 +4,7 @@ import { createState, validateState } from '../core/state.js';
 import { createActions } from '../core/actions.js';
 import { ACTIONS } from '../systems/actions/index.js';
 import { SAVE_KEY, parseSave, readSave, writeSave, exportSave } from '../storage/saves.js';
-function harness(){const data=new Map();const storage={getItem:k=>data.get(k)??null,setItem:(k,v)=>data.set(k,v)};const initial=createState();delete initial.opening;delete initial.player.pack;initial.inventory.warehouse={water:12,food:8,medicine:3};writeSave(storage,initial);const game=createActions({initial,persist:s=>writeSave(storage,s)});return {game,storage,data};}
+function harness(){const data=new Map();const storage={getItem:k=>data.get(k)??null,setItem:(k,v)=>data.set(k,v)};const initial=createState();delete initial.opening;delete initial.player.pack;initial.inventory.warehouse={water:12,food:8,medicine:3,wood:3,material:1};writeSave(storage,initial);const game=createActions({initial,persist:s=>writeSave(storage,s)});return {game,storage,data};}
 test('五个大类彼此独立，外出多个地点只消耗一个时段',()=>{
   const {game}=harness();assert.equal(ACTIONS.length,5);game.start('explore');game.step('market');game.step('hospital');assert.deepEqual(game.getState().time,{day:1,phase:0});assert.throws(()=>game.start('build'));game.step('market');game.finish();assert.deepEqual(game.getState().time,{day:1,phase:1});assert.match(game.getState().logs[0].text,/福来杂货铺、春生诊所/);assert.throws(()=>game.finish());
 });
@@ -120,4 +120,17 @@ test('补给不推进时间，大雪搜寻耗尽精力后只能返家休息',()=
   game.step('market');assert.equal(game.getState().player.stats.energy,0);
   assert.throws(()=>game.step('market'));assert.throws(()=>game.finish(true));game.finish();
   game.start('rest');game.finish();assert.equal(game.getState().player.stats.energy,15);
+});
+test('供暖和封窗消耗建材，暖宝宝只保护一个时段',()=>{
+  const s=createState();delete s.opening;s.player.pack='oldPack';
+  s.inventory.warehouse={wood:3,material:2,coal:1,coat:1,warmer:1};
+  const g=createActions({initial:s,persist:()=>{}});
+  g.start('build');g.step('heater');g.step('flue');g.finish();
+  g.start('fortify');g.step('window');g.finish();
+  g.useHeat('warehouse','coal');g.useHeat('warehouse','coat');g.useHeat('warehouse','warmer');
+  const before=g.getState().player.stats.temperature;
+  g.start('explore');g.finish();assert.equal(g.getState().heat.warmer,false);
+  assert.equal(g.getState().player.stats.temperature,before);
+  assert.equal(g.getState().shelter.fuelHours,6);
+  assert.equal(g.getState().inventory.warehouse.wood,undefined);
 });
