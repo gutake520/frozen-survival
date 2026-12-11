@@ -3,11 +3,22 @@ import { icon } from '../icons.js';
 import { ACTIONS } from '../../systems/actions/index.js';
 import { renderAction } from './action.js';
 import { ITEMS } from '../../data/items.js';
+function resourceTotals(...containers){
+  const totals={food:0,water:0,fuel:0,material:0};
+  for(const container of containers){
+    for(const [id,quantity] of Object.entries(container)){
+      const group=ITEMS[id].category??id;
+      if(Object.hasOwn(totals,group))totals[group]+=quantity;
+    }
+  }
+  return totals;
+}
 export function renderHome(s){
   const sh=s.shelter;
   const outside=s.activeAction?.id==='explore';
-  const supplies=outside?s.inventory.backpack:s.inventory.warehouse;
-  const itemIds=outside?Object.keys(supplies):['food','water','fuel','material'];
+  const {warehouse,backpack}=s.inventory;
+  const supplies=outside?backpack:resourceTotals(warehouse,backpack);
+  const itemIds=Object.keys(supplies);
   return `<p class="fs-atmosphere">风雪掩盖了街道上的脚印。</p>
   ${s.opening?.stage==='done' && !s.activeAction && s.opening.searched.length<5?'<button data-cmd="rooms">继续搜寻家里</button>':''}
   ${card('生存状态',stats(s.player))}

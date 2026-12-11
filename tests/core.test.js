@@ -82,3 +82,18 @@ test('无包外出不能拾取，次卧解锁十二格且不占物品格',()=>{
  game.searchRoom('spare');assert.deepEqual(game.getState().inventory.backpack,{});
  game.transfer('warehouse','knife',1);assert.equal(game.getState().player.pack,'oldPack');
 });
+test('居家食物储备合计方便面和食物，外出仍逐项显示随身物资',async()=>{
+  const {renderHome}=await import('../ui/pages/home.js');
+  const {game}=harness();
+  const saved=structuredClone(game.getState());
+  saved.inventory.warehouse={food:2,noodles:1};
+  saved.inventory.backpack={noodles:2};
+  game.importSave(saved);
+  assert.match(renderHome(game.getState()),/食物<\/span><b>5<\/b>/);
+  game.transfer('backpack','noodles',1);
+  assert.match(renderHome(game.getState()),/食物<\/span><b>5<\/b>/);
+  game.start('explore');
+  const html=renderHome(game.getState());
+  assert.match(html,/方便面<\/span><b>1<\/b>/);
+  assert.doesNotMatch(html,/食物<\/span>/);
+});

@@ -4,8 +4,8 @@ export const ITEMS = {
 
   bat:{ name:'棒球棒', icon:'tools' },
   knife:{ name:'菜刀', icon:'tools' },
-  noodles:{ name:'方便面', icon:'food' },
-  food: { name:'食物', icon:'food' },
+  noodles:{ name:'方便面', icon:'food', category:'food' },
+  food: { name:'食物', icon:'food', category:'food' },
   water: { name:'净水', icon:'water' },
   fuel: { name:'燃料', icon:'fuel' },
   material: { name:'建材', icon:'material' },
