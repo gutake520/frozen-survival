@@ -1,3 +1,4 @@
+import { outsideTemp,temperatureAt } from '../systems/weather.js';
 import { renderMedicine,restText } from './pages/health.js';
 import { renderCombat } from './pages/combat.js';
 import { LOCATIONS } from '../data/locations.js';
@@ -62,7 +63,7 @@ export async function mountGame(previewRoot=null){
   function render(){
     const s=game.getState();
     $('#fs-title').textContent=TITLE;
-    $('#fs-time').innerHTML=`<b>第 ${String(s.time.day).padStart(2,'0')} 天</b><small>${s.world.forecast[0].type} ${s.world.outdoorTemperature}°C</small>`;
+    $('#fs-time').innerHTML=`<b>第 ${String(s.time.day).padStart(2,'0')} 天</b><small>${s.world.forecast[0].type} ${outsideTemp(s)}°C</small>`;
     $('#fs-phase').innerHTML=PHASES.map((p,i)=>`<div class="${i===s.time.phase?'is-current':i<s.time.phase?'is-past':''}"><span></span>${p}</div>`).join('');
     const inOpening=!recovery && s.opening && s.opening.stage!=='done';
     const battle=s.activeAction?.battle;
@@ -89,7 +90,7 @@ export async function mountGame(previewRoot=null){
       return;
     }
     const opening=inOpening && page!=='settings' && page!=='bag';
-    if(opening && s.opening.stage==='story'){content.innerHTML=renderStory();return;}
+    if(opening && s.opening.stage==='story'){content.innerHTML=renderStory(s.world.forecast[0].type);return;}
     if(opening || (page==='rooms' && s.opening && !s.activeAction)){
       content.innerHTML=renderRooms(s,s.opening.searched.includes(selectedRoom)?selectedRoom:s.opening.searched.at(-1));
       return;
@@ -130,7 +131,7 @@ export async function mountGame(previewRoot=null){
         case 'continue':await run(()=>game.finish(true));goto('map');break;
         case 'radio':{
           const tomorrow=game.getState().world.forecast[1];
-          message('气象广播 · 明日'+tomorrow.type+'，气温 '+tomorrow.temp+'°C。');break;
+          message('气象广播 · 明日'+tomorrow.type+'，白天 '+tomorrow.temp+'°C，傍晚 '+temperatureAt(tomorrow,2)+'°C，午夜 '+temperatureAt(tomorrow,3)+'°C。');break;
         }
         case 'refresh': await run(()=>{window.sessionStorage.setItem(refreshKey,String(slot));window.location.reload();});break;
         case 'switch-slot': {

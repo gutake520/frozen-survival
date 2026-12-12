@@ -5,14 +5,15 @@ import { INITIAL_INVENTORY, ITEMS, PACKS } from '../data/items.js';
 import { getAction } from '../systems/actions/index.js';
 import { inventoryUsed, capacity } from '../systems/inventory.js';
 import { ROOMS } from '../data/rooms.js';
-import { initWorld,RANGES } from '../systems/weather.js';
+import { RANGES } from '../data/weather.js';
+import { initWorld } from '../systems/weather.js';
 import { LOCATIONS,RADIO_SITES } from '../data/locations.js';
 import { setupHeat,PROJECTS } from '../systems/heating.js';
 export function createState() {
   return { health:newHealth(), heat:{built:[],coat:false,warmer:false}, version:SAVE_VERSION, time:{day:1,phase:0}, player:{pack:null,name:'幸存者',stats:{...INITIAL_STATS}},
     world:initWorld(INITIAL_OUTDOOR_TEMPERATURE), shelter:{...INITIAL_SHELTER},
     opening:{stage:'story',searched:[]}, inventory:structuredClone(INITIAL_INVENTORY), survivors:[], activeAction:null,
-    logs:[{day:1,phase:0,text:'风雪掩盖了街道上的脚印。你在临时避难所醒来。'}], updatedAt:Date.now() };
+    logs:[{day:1,phase:0,text:'雪停了。趁天还亮，出门找点吃的。'}], updatedAt:Date.now() };
 }
 export function addLog(state,text) {
   state.logs.unshift({...state.time,text});

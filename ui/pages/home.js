@@ -20,7 +20,7 @@ export function renderHome(s){
   const {warehouse,backpack}=s.inventory;
   const supplies=outside?backpack:resourceTotals(warehouse,backpack);
   const itemIds=Object.keys(supplies);
-  return `<p class="fs-atmosphere">风雪掩盖了街道上的脚印。</p>
+  return `<p class="fs-atmosphere">${s.world.forecast[0].type==='阴天'?'云压得很低，积雪里没有一道脚印。':s.world.forecast[0].type==='晴天'?'雪地反着刺眼的白光。':'风雪掩盖了街道上的脚印。'}</p>
   ${s.opening?.stage==='done' && !s.activeAction && s.opening.searched.length<5?'<button data-cmd="rooms">继续搜寻家里</button>':''}
   ${card('生存状态',stats(s.player)+status(s)+(s.heat.coat?'<button data-cmd="remove-coat">脱下厚衣服 · 抗寒 3</button>':'')+(s.heat.warmer?'<p>暖宝宝生效中 · 1 时段</p>':''))}
   ${!outside && sh.indoorTemperature<=0?'<p class="fs-demo-note">室温过低，休息将损失 5 生命。</p>':''}

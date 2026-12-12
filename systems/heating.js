@@ -1,3 +1,4 @@
+import { outsideTemp } from './weather.js';
 export const PROJECTS={
   heater:{name:'搭建炉子',cost:{material:1,wood:1}},
   flue:{name:'安装排烟设施',cost:{material:1}},
@@ -34,12 +35,12 @@ export function settleHeat(s,action){
   const h=s.heat,sh=s.shelter,stats=s.player.stats;
   const outside=action==='explore', burning=sh.fuelHours>0 && h.built.includes('heater');
   const coldRest=action==='rest'?restDamage(s):0;
-  const ambient=outside?s.world.outdoorTemperature:sh.indoorTemperature;
+  const ambient=outside?outsideTemp(s):sh.indoorTemperature;
   const effective=ambient+(h.coat?9:0)+(h.warmer?12:0);
   const delta=effective<0?effective/20:(!outside && ambient>0?0.5:0);
   stats.temperature=Math.max(0,Math.min(36.6,Math.round((stats.temperature+delta)*100)/100));
   h.warmer=false;
-  const target=burning?12:s.world.outdoorTemperature;
+  const target=burning?12:outsideTemp(s);
   const drift=burning?5:h.built.includes('window')?1:2;
   sh.indoorTemperature+=Math.sign(target-sh.indoorTemperature)*Math.min(drift,Math.abs(target-sh.indoorTemperature));
   const events=[];

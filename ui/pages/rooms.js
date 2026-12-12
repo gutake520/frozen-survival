@@ -2,12 +2,13 @@ import { ROOMS } from '../../data/rooms.js';
 import { ITEMS, PACKS } from '../../data/items.js';
 import { button, card } from '../components.js';
 
-export function renderStory(){
+export function renderStory(weather='阴天'){
   return `<div class="fs-story"><section role="dialog" aria-labelledby="fs-story-title">
-    <small>序章</small><h2 id="fs-story-title">雪下到第十四天</h2>
+    <small>序章</small><h2 id="fs-story-title">第十四天的清晨</h2>
     <p>停电前，冰箱总在夜里嗡嗡地响。现在屋里安静下来，隔着两层玻璃，也能听见街上时远时近的嚎叫。</p>
     <p>雪已经下了两个星期。手机里最后一条消息还停在上周，你站在窗边举了很久，也没等到一格信号。</p>
-    <p>昨晚吃完了最后半碗米。继续等下去，明天只会更饿。你决定趁天亮出门找些物资。</p>
+    ${weather==='阴天'?'<p>放下手机时，你忽然发现，雪停了。天还阴着，隔街那块褪了色的杂货铺招牌，终于又看得清了。</p>':''}
+    <p>昨晚吃完了最后半碗米。与其在家等下去，不如趁天还亮，出去找点吃的。</p>
     <p>出门之前，先把家里翻一遍吧。</p>
     ${button('看看家里','open-rooms','','class="fs-primary"')}</section></div>`;
 }

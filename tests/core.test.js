@@ -130,7 +130,8 @@ test('供暖和封窗消耗建材，暖宝宝只保护一个时段',()=>{
   g.useHeat('warehouse','coal');g.useHeat('warehouse','coat');g.useHeat('warehouse','warmer');
   const before=g.getState().player.stats.temperature;
   g.start('explore');g.finish();assert.equal(g.getState().heat.warmer,false);
-  assert.equal(g.getState().player.stats.temperature,before);
+  // 傍晚 −23℃，厚衣服与暖宝宝合计 +21℃，体温下降 0.1℃。
+  assert.equal(g.getState().player.stats.temperature,before-0.1);
   assert.equal(g.getState().shelter.fuelHours,6);
   assert.equal(g.getState().inventory.warehouse.wood,undefined);
 });

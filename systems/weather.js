@@ -1,5 +1,13 @@
 import { RADIO_SITES } from '../data/locations.js';
-export const RANGES={'大雪':[-32,-18],'中雪':[-24,-12],'小雪':[-18,-6],'阴天':[-16,-4],'晴天':[-10,2]};
+import { RANGES, PHASE_OFFSETS } from '../data/weather.js';
+
+// 存档和三日预报记录白天气温，时段温差只在读取时计算。
+export function temperatureAt(day,phase){
+  return day.temp+PHASE_OFFSETS[phase];
+}
+export function outsideTemp(s){
+  return temperatureAt(s.world.forecast[0],s.time.phase);
+}
 export function rollWeather(){
   const roll=Math.random();
   const type=roll<0.26?'大雪':roll<0.455?'中雪':roll<0.65?'小雪':roll<0.95?'阴天':'晴天';
@@ -10,7 +18,7 @@ function newDay(hasRadio){
   return {counts:{},ground:{},radioSite:!hasRadio && Math.random()<0.4?RADIO_SITES[Math.floor(Math.random()*4)]:null};
 }
 export function initWorld(temp){
-  return {outdoorTemperature:temp,forecast:[{type:'中雪',temp},rollWeather(),rollWeather()],radioFound:false,search:newDay(false)};
+  return {outdoorTemperature:temp,forecast:[{type:'阴天',temp},rollWeather(),rollWeather()],radioFound:false,search:newDay(false)};
 }
 export function nextDay(world){
   world.forecast.shift();

@@ -1,3 +1,4 @@
+import { outsideTemp } from './weather.js';
 import { CARE } from '../data/medicine.js';
 
 export function newHealth(){
@@ -31,7 +32,7 @@ export function settleHealth(s,before,outside,random){
     events.push('发烧，生命 −5。');
     // 整个时段都要合适。衣服、暖宝宝只改变体感。
     const ok=t=>t>=CARE.low && t<=CARE.high;
-    const warm=outside?ok(s.world.outdoorTemperature):ok(before)&&ok(s.shelter.indoorTemperature);
+    const warm=outside?ok(outsideTemp(s)):ok(before)&&ok(s.shelter.indoorTemperature);
     if(!warm || (midnight && !(h.ate && h.drank))){
       if(h.stable)events.push((!warm?'环境温度不适':'今天没有吃喝齐全')+'，退烧进度清零。');
       h.stable=0;
