@@ -4,7 +4,7 @@ import { createState, validateState } from '../core/state.js';
 import { createActions } from '../core/actions.js';
 import { ACTIONS } from '../systems/actions/index.js';
 import { SAVE_KEY, parseSave, readSave, writeSave, exportSave } from '../storage/saves.js';
-function harness(){const data=new Map();const storage={getItem:k=>data.get(k)??null,setItem:(k,v)=>data.set(k,v)};const initial=createState();delete initial.opening;delete initial.player.pack;initial.inventory.warehouse={water:12,food:8,medicine:3,wood:3,material:1};writeSave(storage,initial);const game=createActions({initial,persist:s=>writeSave(storage,s)});return {game,storage,data};}
+function harness(){const data=new Map();const storage={getItem:k=>data.get(k)??null,setItem:(k,v)=>data.set(k,v)};const initial=createState();delete initial.opening;delete initial.player.pack;initial.inventory.warehouse={water:12,food:8,medicine:3,wood:3,material:1};writeSave(storage,initial);const game=createActions({combatRandom:()=>1,initial,persist:s=>writeSave(storage,s)});return {game,storage,data};}
 test('五个大类彼此独立，外出多个地点只消耗一个时段',()=>{
   const {game}=harness();assert.equal(ACTIONS.length,5);game.start('explore');game.step('market');game.step('hospital');assert.deepEqual(game.getState().time,{day:1,phase:0});assert.throws(()=>game.start('build'));game.step('market');game.finish();assert.deepEqual(game.getState().time,{day:1,phase:1});assert.match(game.getState().logs[0].text,/福来杂货铺、春生诊所/);assert.throws(()=>game.finish());
 });
@@ -57,7 +57,7 @@ test('重复搜寻六次后选择才扣点，午夜滚动预报与每日搜寻',
   const state=createState();delete state.opening;state.player.pack='oldPack';state.time.phase=3;
   state.world.search.radioSite='market';
   const tomorrow={...state.world.forecast[1]};
-  const game=createActions({initial:state,persist:()=>{}});
+  const game=createActions({combatRandom:()=>1,initial:state,persist:()=>{}});
   game.start('explore');
   for(let i=0;i<6;i++)game.step('market');
   assert.equal(game.getState().time.phase,3);
@@ -73,7 +73,7 @@ test('重复搜寻六次后选择才扣点，午夜滚动预报与每日搜寻',
   assert.equal(saved.time.day,2);
 });
 test('无包外出不能拾取，次卧解锁十二格且不占物品格',()=>{
- const game=createActions({initial:createState(),persist:()=>{}});
+ const game=createActions({combatRandom:()=>1,initial:createState(),persist:()=>{}});
  game.openRooms();game.searchRoom('kitchen');game.start('explore');
  game.step('market');
  const save=structuredClone(game.getState());save.world.search.ground.market=['water'];

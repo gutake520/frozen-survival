@@ -1,6 +1,6 @@
 // 所有数字均为界面测试占位；不代表最终生存平衡。
 export const TITLE = '霜尽之前';
-export const VERSION = '0.6.0';
+export const VERSION = '0.7.0';
 export const SAVE_VERSION = 1;
 export const PHASES = ['早晨', '正午', '傍晚', '午夜'];
 export const STAT_LABELS = { health:'生命', hunger:'饱腹', thirst:'水分', temperature:'体温', energy:'精力' };

@@ -14,6 +14,7 @@
 | 休息 | `systems/actions/rest.js` | `ui/pages/action.js` |
 | 三日天气、收音机刷新 | `systems/weather.js` | `core/actions.js`, `core/state.js` |
 | 外出探索 | `systems/actions/explore.js` | `data/locations.js`, `ui/pages/map.js` |
+| 第 1～15 天遭遇战 | `systems/actions/combat.js`, `data/combat.js` | `ui/pages/combat.js`, `tests/combat.test.js` |
 | 供暖、衣物、风险 | `systems/heating.js` | `core/actions.js`, `data/locations.js` |
 | 加固安全屋 | `systems/actions/fortify.js` | `ui/pages/action.js` |
 | 仓库、背包装备与容量、物资转移 | `systems/inventory.js` | `data/items.js`, `ui/pages/bag.js`, `data/balance.js` |

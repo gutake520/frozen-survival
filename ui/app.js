@@ -1,3 +1,5 @@
+import { renderCombat } from './pages/combat.js';
+import { LOCATIONS } from '../data/locations.js';
 import { PHASES, TITLE } from '../data/balance.js';
 import { createState } from '../core/state.js';
 import { createActions } from '../core/actions.js';
@@ -62,9 +64,11 @@ export async function mountGame(previewRoot=null){
     $('#fs-time').innerHTML=`<b>第 ${String(s.time.day).padStart(2,'0')} 天</b><small>${s.world.forecast[0].type} ${s.world.outdoorTemperature}°C</small>`;
     $('#fs-phase').innerHTML=PHASES.map((p,i)=>`<div class="${i===s.time.phase?'is-current':i<s.time.phase?'is-past':''}"><span></span>${p}</div>`).join('');
     const inOpening=!recovery && s.opening && s.opening.stage!=='done';
-    const nav=inOpening?NAV.filter(([id])=>id==='home'||id==='settings'):NAV;
-    $('#fs-nav').classList.toggle('fs-opening-nav',Boolean(inOpening));
-    $('#fs-nav').innerHTML=nav.map(([id,label,i])=>`<button data-nav="${id}" aria-current="${id===page?'page':'false'}">${icon(i)}<small>${label}</small></button>`).join('');
+    const battle=s.activeAction?.battle;
+    if(battle && page!=='settings')page='map';
+    const nav=battle?NAV.filter(([id])=>id==='map'||id==='settings'):inOpening?NAV.filter(([id])=>id==='home'||id==='settings'):NAV;
+    $('#fs-nav').classList.toggle('fs-opening-nav',Boolean(inOpening||battle));
+    $('#fs-nav').innerHTML=nav.map(([id,label,i])=>`<button data-nav="${id}" aria-current="${id===page?'page':'false'}">${icon(i)}<small>${battle && id==='map'?'战斗':label}</small></button>`).join('');
     const renderers={home:()=>renderHome(s),map:()=>renderMap(s,district,building),bag:()=>renderBag(s,bagTab),person:()=>renderPerson(s,personTab),settings:()=>renderSettings(s,recovery,slot,SLOT_IDS.map(id=>slotSummary(window.localStorage,id)))};
     if(!recovery && page!=='settings' && s.player.stats.health<=0){
       content.innerHTML=`<section class="fs-card"><h2>生存结束</h2><p>你的记录停在第 ${s.time.day} 天的${PHASES[s.time.phase]}。</p><button data-cmd="restart">重新开始</button></section>`;
@@ -75,6 +79,12 @@ export async function mountGame(previewRoot=null){
       const cmd=s.activeAction?'finish':'start';
       const label=outside?'返回避难所并结束':s.activeAction?'结束休息':'在避难所休息';
       content.innerHTML=`<section class="fs-card"><h2>精力耗尽</h2><p>休息一个时段可恢复 15 精力。${s.shelter.indoorTemperature<=0?'室温过低，休息将损失 5 生命。':''}</p><button data-cmd="${cmd}" data-id="rest">${label}</button></section>`;
+      return;
+    }
+    if(battle && page!=='settings'){
+      building=s.activeAction.steps.at(-1);
+      district=LOCATIONS.find(loc=>loc.id===building).district;
+      content.innerHTML=renderCombat(s);
       return;
     }
     const opening=inOpening && page!=='settings' && page!=='bag';
@@ -132,7 +142,19 @@ export async function mountGame(previewRoot=null){
         case 'close': if(fab){panel.hidden=true;fab.hidden=false;fab.focus();}break;
         case 'start': if(id==='explore' && !game.getState().player.pack && !window.confirm('没有背包，您无法带回物品。仍要出门吗？'))break;
           await run(()=>game.start(id));goto(id==='explore'?'map':'home');break;
-        case 'step': await run(()=>game.step(id));break;
+        case 'step':
+          await run(()=>game.step(id));
+          if(game.getState().activeAction?.battle)content.scrollTop=0;
+          break;
+        case 'fight':{
+          await run(()=>game.fight(id));
+          const state=game.getState();
+          if(!state.activeAction?.battle){
+            goto(state.activeAction?'map':'home');
+            if(state.player.stats.health)message(state.activeAction?state.logs[0].text:'精力耗尽，已返回避难所。');
+          }
+          break;
+        }
         case 'finish': await run(()=>game.finish());goto('home');break;
         case 'cancel': await run(()=>game.cancel());goto('home');break;
         case 'bag-tab': if(id==='warehouse'&&game.getState().activeAction?.id==='explore'){message('外出期间不能查看仓库。');break;}bagTab=id;render();break;

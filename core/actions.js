@@ -6,12 +6,13 @@ import { transferItem } from '../systems/inventory.js';
 import { ROOMS } from '../data/rooms.js';
 import { inventoryUsed, capacity } from '../systems/inventory.js';
 
-import { LOCATIONS,rollLoot } from '../data/locations.js';
+import { LOCATIONS } from '../data/locations.js';
+import { search,takeTurn } from '../systems/actions/combat.js';
 import { nextDay } from '../systems/weather.js';
 import { SUPPLIES, settleNeeds } from '../systems/survival.js';
 import { PROJECTS,construct,FUEL_HOURS,settleHeat } from '../systems/heating.js';
 // 唯一写状态入口：检查 -> 保存 -> 发布；保存失败不会提交内存变更。
-export function createActions({ initial, persist, onChange }) {
+export function createActions({ initial, persist, onChange, combatRandom=Math.random }) {
   let state=validateState(initial);
   function replace(next) {
     const draft=structuredClone(next);
@@ -22,7 +23,23 @@ export function createActions({ initial, persist, onChange }) {
     onChange?.(state);
     return state;
   }
-  function update(fn,allowExhausted=false){
+  function finishAction(s,keepSearching){
+      const active=s.activeAction;
+      if(!active)throw new Error('当前没有行动。');
+      const action=getAction(active.id);
+      const details=active.steps.map(id=>action.options.find(o=>o.id===id).name).join('、');
+      addLog(s,`完成${action.name}${details?'：'+details:''}。`);
+      if(keepSearching && (active.id!=='explore'||active.steps.length!==6))throw new Error('搜满六次才能继续下一时段。');
+      const damage=settleNeeds(s.player.stats,active.id);
+      if(damage)addLog(s,'饥渴损耗：生命 −'+damage+'。');
+      for(const event of settleHeat(s,active.id))addLog(s,event);
+      if(s.player.stats.health===0){s.activeAction=null;return;}
+      s.activeAction=keepSearching?{id:'explore',steps:[]}:null;
+      advancePhase(s.time);
+      if(s.time.phase===0)nextDay(s.world);
+  }
+  function update(fn,allowExhausted=false,inBattle=false){
+    if(state.activeAction?.battle && !inBattle)throw new Error("请先结束战斗。");
     if(state.player.stats.health<=0)throw new Error('本次生存已结束。');
     if(!allowExhausted && state.player.stats.energy<=0)throw new Error('精力耗尽，请回避难所休息。');
     const draft=structuredClone(state);
@@ -61,20 +78,18 @@ export function createActions({ initial, persist, onChange }) {
       const option=action?.options.find(o=>o.id===id);
       if(option && active.id==='explore'){
         if(active.steps.length>=6)throw new Error('请选择继续搜寻或返回避难所。');
-        const cost=s.world.forecast[0].type==='大雪'?4:3;
-        s.player.stats.energy=Math.max(0,s.player.stats.energy-cost);
-        const daily=s.world.search, count=daily.counts[id]||0;
-        const finds=daily.ground[id]??=[];
-        if(Math.random()<([0.9,0.6,0.3][count]||0))finds.push(rollLoot(option));
-        if(daily.radioSite===id){finds.push('radio');daily.radioSite=null;}
-        daily.counts[id]=count+1;
-        active.steps.push(id);
+        search(s,id,combatRandom);
         return;
       }
       if(!option || active.steps.includes(id))throw new Error('该操作不可用或已经记录。');
       if(Object.hasOwn(PROJECTS,id))construct(s,id);
       active.steps.push(id);
     });},
+    fight(move){return update(s=>{
+      const result=takeTurn(s,move,combatRandom);
+      if(result)addLog(s,result);
+      if(s.activeAction && !s.player.stats.energy)finishAction(s,false);
+    },false,true);},
     useHeat(box,id){return update(s=>{
       const outside=s.activeAction?.id==='explore';
       if(!['backpack','warehouse'].includes(box)||outside && box!=='backpack'||!s.inventory[box][id])throw new Error('当前无法使用这件物资。');
@@ -113,19 +128,7 @@ export function createActions({ initial, persist, onChange }) {
       if(item==='radio')s.world.radioFound=true;
     });},
     finish(keepSearching=false){return update(s=>{
-      const active=s.activeAction;
-      if(!active)throw new Error('当前没有行动。');
-      const action=getAction(active.id);
-      const details=active.steps.map(id=>action.options.find(o=>o.id===id).name).join('、');
-      addLog(s,`完成${action.name}${details?'：'+details:''}。`);
-      if(keepSearching && (active.id!=='explore'||active.steps.length!==6))throw new Error('搜满六次才能继续下一时段。');
-      const damage=settleNeeds(s.player.stats,active.id);
-      if(damage)addLog(s,'饥渴损耗：生命 −'+damage+'。');
-      for(const event of settleHeat(s,active.id))addLog(s,event);
-      if(s.player.stats.health===0){s.activeAction=null;return;}
-      s.activeAction=keepSearching?{id:'explore',steps:[]}:null;
-      advancePhase(s.time);
-      if(s.time.phase===0)nextDay(s.world);
+      finishAction(s,keepSearching);
     },!keepSearching);},
     cancel(){return update(s=>{if(!s.activeAction || s.activeAction.steps.length)throw new Error('已有行动记录，请正常结束。');s.activeAction=null;});},
     transfer(from,id,n){return update(s=>transferItem(s,from,id,n));},

@@ -1,3 +1,4 @@
+import { ENEMIES, ENCOUNTERS } from '../data/combat.js';
 import { SAVE_VERSION, PHASES, INITIAL_STATS, INITIAL_SHELTER, INITIAL_OUTDOOR_TEMPERATURE, CAPACITY, LOG_LIMIT } from '../data/balance.js';
 import { INITIAL_INVENTORY, ITEMS, PACKS } from '../data/items.js';
 import { getAction } from '../systems/actions/index.js';
@@ -75,6 +76,13 @@ export function validateState(s) {
     if(!record(s.activeAction))fail();
     const action=getAction(s.activeAction.id), steps=s.activeAction.steps;
     if(!action||!Array.isArray(steps)||steps.length>action.options.length||(action.id!=='explore' && new Set(steps).size!==steps.length)||steps.some(id=>!action.options.some(opt=>opt.id===id)))fail();
+    const b=s.activeAction.battle;
+    if(b!==undefined){
+      if(!record(b)||action.id!=='explore'||!search.counts[steps.at(-1)]||s.time.day>ENCOUNTERS.lastDay||
+         !s.player.stats.health||s.player.stats.energy<1||typeof b.kind!=='string'||!Object.hasOwn(ENEMIES,b.kind)||
+         !Number.isInteger(b.hp)||!num(b.hp,1,ENEMIES[b.kind].health)||!Number.isInteger(b.round)||
+         !num(b.round,1,100)||!str(b.message))fail();
+    }
   }
   if(!Array.isArray(s.logs)||s.logs.length>LOG_LIMIT||s.logs.some(log=>!timeValid(log)||!str(log.text,500))||!num(s.updatedAt,0,Number.MAX_SAFE_INTEGER))fail();
   return s;
