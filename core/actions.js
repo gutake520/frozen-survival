@@ -1,3 +1,5 @@
+import { useMedicine } from '../systems/actions/treat.js';
+import { restBonus, settleHealth } from '../systems/health.js';
 import { addLog, createState, validateState } from './state.js';
 import { advancePhase } from './time.js';
 import { getAction } from '../systems/actions/index.js';
@@ -12,7 +14,7 @@ import { nextDay } from '../systems/weather.js';
 import { SUPPLIES, settleNeeds } from '../systems/survival.js';
 import { PROJECTS,construct,FUEL_HOURS,settleHeat } from '../systems/heating.js';
 // 唯一写状态入口：检查 -> 保存 -> 发布；保存失败不会提交内存变更。
-export function createActions({ initial, persist, onChange, combatRandom=Math.random }) {
+export function createActions({ initial, persist, onChange, combatRandom=Math.random, healthRandom=Math.random }) {
   let state=validateState(initial);
   function replace(next) {
     const draft=structuredClone(next);
@@ -30,9 +32,19 @@ export function createActions({ initial, persist, onChange, combatRandom=Math.ra
       const details=active.steps.map(id=>action.options.find(o=>o.id===id).name).join('、');
       addLog(s,`完成${action.name}${details?'：'+details:''}。`);
       if(keepSearching && (active.id!=='explore'||active.steps.length!==6))throw new Error('搜满六次才能继续下一时段。');
-      const damage=settleNeeds(s.player.stats,active.id);
+      const before=s.shelter.indoorTemperature;
+      const stats=s.player.stats;
+      if(active.id==='rest'){
+        const bonus=restBonus(s);
+        const gain=Math.min(100-stats.health,bonus.health);
+        stats.energy=Math.min(100,stats.energy+bonus.energy);
+        stats.health+=gain;
+        if(gain)addLog(s,'休息恢复生命 +'+gain+'。');
+      }
+      const damage=settleNeeds(stats,s.health.diarrhea);
       if(damage)addLog(s,'饥渴损耗：生命 −'+damage+'。');
       for(const event of settleHeat(s,active.id))addLog(s,event);
+      if(stats.health)for(const event of settleHealth(s,before,active.id==='explore',healthRandom))addLog(s,event);
       if(s.player.stats.health===0){s.activeAction=null;return;}
       s.activeAction=keepSearching?{id:'explore',steps:[]}:null;
       advancePhase(s.time);
@@ -108,12 +120,15 @@ export function createActions({ initial, persist, onChange, combatRandom=Math.ra
       if(inventoryUsed(s.inventory[box])>=capacity(s,box))throw new Error('没有空间收起衣服。');
       s.heat.coat=false;s.inventory[box].coat=(s.inventory[box].coat||0)+1;
     });},
+    medicate(box,id){return update(s=>addLog(s,useMedicine(s,box,id)));},
     consume(box,id){return update(s=>{
       const supply=SUPPLIES[id];
       if(!Object.hasOwn(SUPPLIES,id)||!['warehouse','backpack'].includes(box)||!s.inventory[box][id])throw new Error('没有可用的补给。');
       if(s.activeAction?.id==='explore' && box!=='backpack')throw new Error('外出只能使用随身物资。');
       const stats=s.player.stats;
       if(stats[supply.stat]>=100)throw new Error('当前状态已满。');
+      if(supply.stat==='hunger')s.health.ate=true;
+      if(supply.stat==='thirst')s.health.drank=true;
       stats[supply.stat]=Math.min(100,stats[supply.stat]+supply.amount);
       if(--s.inventory[box][id]===0)delete s.inventory[box][id];
     });},

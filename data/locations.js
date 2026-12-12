@@ -1,3 +1,4 @@
+import { rollMedicine } from './medicine.js';
 export const DISTRICTS=['槐井里','望春街','白石坡','北堰','钟楼巷','三岔口'];
 export const LOCATIONS=[
   {id:'residential',district:0,name:'三号楼',description:'楼道里几扇门虚掩着。',loot:['coat','material']},
@@ -11,6 +12,7 @@ export const RADIO_SITES=['residential','market','electronics','inn'];
 
 const WINTER_LOOT={residential:[30,10,5],market:[10,25,5],mall:[5,25,0]};
 export function rollLoot(location){
+  if(location.id==='hospital'||(location.id==='residential' && Math.random()<0.1))return rollMedicine();
   const weights=WINTER_LOOT[location.id];
   if(weights){
     const [wood,warmer,coal]=weights,roll=Math.random()*100;

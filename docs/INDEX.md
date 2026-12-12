@@ -10,7 +10,7 @@
 | 时间、四个行动时段 | `core/time.js` | `core/actions.js`, `data/balance.js` |
 | 行动会话、结束和取消 | `core/actions.js` | `ui/pages/action.js`, `systems/actions/index.js` |
 | 建造 | `systems/actions/build.js` | `ui/pages/action.js` |
-| 治疗 | `systems/actions/treat.js` | `ui/pages/action.js` |
+| 用药、疾病、休养 | `systems/actions/treat.js`, `systems/health.js` | `data/medicine.js`, `ui/pages/health.js`, `tests/health.test.js` |
 | 休息 | `systems/actions/rest.js` | `ui/pages/action.js` |
 | 三日天气、收音机刷新 | `systems/weather.js` | `core/actions.js`, `core/state.js` |
 | 外出探索 | `systems/actions/explore.js` | `data/locations.js`, `ui/pages/map.js` |

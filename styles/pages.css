@@ -30,3 +30,9 @@
 #fs-panel .fs-moves{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
 #fs-panel .fs-moves button{padding:8px 2px;font-size:13px}
 #fs-panel .fs-moves button:first-child:not(:disabled){background:var(--fs-blue);color:white}
+
+#fs-panel .fs-symptom{background:#faecdf;color:#89451f;border-radius:6px;font-size:13px;margin-top:7px;padding:8px 10px}
+#fs-panel .fs-symptom summary{cursor:pointer;font-weight:600}
+#fs-panel .fs-symptom p{margin-top:6px;line-height:1.7}
+#fs-panel .fs-inventory-row:has([data-cmd="medicate"]){flex-wrap:wrap}
+#fs-panel .fs-inventory-row:has([data-cmd="medicate"]) span{min-width:100px}

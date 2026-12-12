@@ -1,3 +1,4 @@
+import { renderMedicine,restText } from './pages/health.js';
 import { renderCombat } from './pages/combat.js';
 import { LOCATIONS } from '../data/locations.js';
 import { PHASES, TITLE } from '../data/balance.js';
@@ -69,7 +70,7 @@ export async function mountGame(previewRoot=null){
     const nav=battle?NAV.filter(([id])=>id==='map'||id==='settings'):inOpening?NAV.filter(([id])=>id==='home'||id==='settings'):NAV;
     $('#fs-nav').classList.toggle('fs-opening-nav',Boolean(inOpening||battle));
     $('#fs-nav').innerHTML=nav.map(([id,label,i])=>`<button data-nav="${id}" aria-current="${id===page?'page':'false'}">${icon(i)}<small>${battle && id==='map'?'战斗':label}</small></button>`).join('');
-    const renderers={home:()=>renderHome(s),map:()=>renderMap(s,district,building),bag:()=>renderBag(s,bagTab),person:()=>renderPerson(s,personTab),settings:()=>renderSettings(s,recovery,slot,SLOT_IDS.map(id=>slotSummary(window.localStorage,id)))};
+    const renderers={medicine:()=>renderMedicine(s),home:()=>renderHome(s),map:()=>renderMap(s,district,building),bag:()=>renderBag(s,bagTab),person:()=>renderPerson(s,personTab),settings:()=>renderSettings(s,recovery,slot,SLOT_IDS.map(id=>slotSummary(window.localStorage,id)))};
     if(!recovery && page!=='settings' && s.player.stats.health<=0){
       content.innerHTML=`<section class="fs-card"><h2>生存结束</h2><p>你的记录停在第 ${s.time.day} 天的${PHASES[s.time.phase]}。</p><button data-cmd="restart">重新开始</button></section>`;
       return;
@@ -78,7 +79,7 @@ export async function mountGame(previewRoot=null){
       const outside=s.activeAction?.id==='explore';
       const cmd=s.activeAction?'finish':'start';
       const label=outside?'返回避难所并结束':s.activeAction?'结束休息':'在避难所休息';
-      content.innerHTML=`<section class="fs-card"><h2>精力耗尽</h2><p>休息一个时段可恢复 15 精力。${s.shelter.indoorTemperature<=0?'室温过低，休息将损失 5 生命。':''}</p><button data-cmd="${cmd}" data-id="rest">${label}</button></section>`;
+      content.innerHTML=`<section class="fs-card"><h2>精力耗尽</h2><p>${restText(s)}${s.shelter.indoorTemperature<=0?'室温过低，休息将损失 5 生命。':''}</p><button data-cmd="${cmd}" data-id="rest">${label}</button></section>`;
       return;
     }
     if(battle && page!=='settings'){
@@ -116,6 +117,10 @@ export async function mountGame(previewRoot=null){
         case 'building':building=id;goto('map');break;
         case 'use-heat':await run(()=>game.useHeat(el.dataset.from,id));message('已使用。');break;
         case 'remove-coat':await run(()=>game.removeCoat());break;
+        case 'back-home':goto('home');break;
+        case 'medicate':
+          await run(()=>game.medicate(el.dataset.from,id));
+          message(game.getState().logs[0].text);break;
         case 'consume':{
           const box=el.dataset.from;
           await run(()=>game.consume(box,id));
@@ -140,7 +145,9 @@ export async function mountGame(previewRoot=null){
           if(!game.getState().opening.searched.includes(id))await run(()=>game.searchRoom(id));
           selectedRoom=id;render();break;
         case 'close': if(fab){panel.hidden=true;fab.hidden=false;fab.focus();}break;
-        case 'start': if(id==='explore' && !game.getState().player.pack && !window.confirm('没有背包，您无法带回物品。仍要出门吗？'))break;
+        case 'start':
+          if(id==='treat'){goto('medicine');break;}
+          if(id==='explore' && !game.getState().player.pack && !window.confirm('没有背包，您无法带回物品。仍要出门吗？'))break;
           await run(()=>game.start(id));goto(id==='explore'?'map':'home');break;
         case 'step':
           await run(()=>game.step(id));

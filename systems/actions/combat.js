@@ -1,10 +1,11 @@
+import { energyCost } from '../health.js';
 import { COMBAT, ENCOUNTERS, ENEMIES } from '../../data/combat.js';
 import { revealLoot } from './explore.js';
 
 export function search(s,id,random){
   const weather=s.world.forecast[0].type;
   const {stats}=s.player;
-  stats.energy=Math.max(0,stats.energy-(weather==='大雪'?4:3));
+  stats.energy=Math.max(0,stats.energy-energyCost(s,weather==='大雪'?4:3));
   const counts=s.world.search.counts;
   counts[id]=(counts[id]||0)+1;
   s.activeAction.steps.push(id);
@@ -20,12 +21,19 @@ export function frozen(s){
   return b.round===1 && ENEMIES[b.kind].freezes && s.world.forecast[0].type==='大雪';
 }
 
+// 最后一点精力仍能防御，避免所有按钮同时锁死。
+export function moveCost(s,move){
+  const cost=energyCost(s,COMBAT.costs[move]);
+  return move==='guard'?Math.min(s.player.stats.energy,cost):cost;
+}
+
 export function takeTurn(s,move,random){
   const b=s.activeAction?.battle;
   if(!b || !Object.hasOwn(COMBAT.costs,move))throw new Error('当前无法进行这项战斗操作。');
   const enemy=ENEMIES[b.kind], stats=s.player.stats;
-  if(stats.energy<COMBAT.costs[move])throw new Error('精力不足。');
-  stats.energy-=COMBAT.costs[move];
+  const cost=moveCost(s,move);
+  if(stats.energy<cost)throw new Error('精力不足。');
+  stats.energy-=cost;
   if(move==='flee' && random()<COMBAT.escape){
     delete s.activeAction.battle;
     return '甩开了'+enemy.name+'，放弃本次搜寻。';
@@ -43,7 +51,7 @@ export function takeTurn(s,move,random){
   }
   if(frozen(s))text+='游尸冻僵，无法行动。';
   else{
-    const hit=Math.max(1,Math.round((enemy.attack-COMBAT.defense)*(move==='guard'?1-COMBAT.reduction:1)));
+    const hit=Math.max(1,Math.round((enemy.attack-COMBAT.defense)*(move==='guard'?1-COMBAT.reduction:1))-(s.health.painkiller?1:0));
     stats.health=Math.max(0,stats.health-hit);
     text+='你的生命 −'+hit+'。';
   }

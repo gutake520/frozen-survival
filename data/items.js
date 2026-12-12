@@ -1,3 +1,4 @@
+import { MEDS } from './medicine.js';
 export const ITEMS = {
   wood:{name:'木材',icon:'material',category:'material'},
   coal:{name:'煤炭',icon:'fuel',category:'fuel'},
@@ -12,7 +13,7 @@ export const ITEMS = {
   water: { name:'净水', icon:'water' },
   fuel: { name:'燃料', icon:'fuel' },
   material: { name:'建材', icon:'material' },
-  medicine: { name:'药品', icon:'medical' }
+  ...Object.fromEntries(Object.entries(MEDS).map(([id,m])=>[id,{name:m.name,icon:'medical',category:'medicine'}]))
 };
 export const PACKS={oldPack:{name:'旧背包',capacity:12}};
 export const INITIAL_INVENTORY = { warehouse:{}, backpack:{} };

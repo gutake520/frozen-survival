@@ -114,7 +114,7 @@ test('补给不推进时间，大雪搜寻耗尽精力后只能返家休息',()=
   const initial=createState();delete initial.opening;initial.player.pack='oldPack';
   initial.player.stats.energy=4;initial.world.forecast[0].type='大雪';
   initial.inventory.backpack={noodles:1,water:1};
-  const game=createActions({initial,persist:()=>{}});
+  const game=createActions({healthRandom:()=>1,initial,persist:()=>{}});
   game.start('explore');game.consume('backpack','noodles');game.consume('backpack','water');
   assert.equal(game.getState().player.stats.hunger,67);assert.equal(game.getState().player.stats.thirst,75);
   game.step('market');assert.equal(game.getState().player.stats.energy,0);

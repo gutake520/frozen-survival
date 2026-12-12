@@ -1,3 +1,4 @@
+import { status } from './health.js';
 import { card, stats, logList, tile } from '../components.js';
 import { icon } from '../icons.js';
 import { ACTIONS } from '../../systems/actions/index.js';
@@ -21,7 +22,7 @@ export function renderHome(s){
   const itemIds=Object.keys(supplies);
   return `<p class="fs-atmosphere">风雪掩盖了街道上的脚印。</p>
   ${s.opening?.stage==='done' && !s.activeAction && s.opening.searched.length<5?'<button data-cmd="rooms">继续搜寻家里</button>':''}
-  ${card('生存状态',stats(s.player)+(s.heat.coat?'<button data-cmd="remove-coat">脱下厚衣服 · 抗寒 3</button>':'')+(s.heat.warmer?'<p>暖宝宝生效中 · 1 时段</p>':''))}
+  ${card('生存状态',stats(s.player)+status(s)+(s.heat.coat?'<button data-cmd="remove-coat">脱下厚衣服 · 抗寒 3</button>':'')+(s.heat.warmer?'<p>暖宝宝生效中 · 1 时段</p>':''))}
   ${!outside && sh.indoorTemperature<=0?'<p class="fs-demo-note">室温过低，休息将损失 5 生命。</p>':''}
   ${!outside && s.heat.built.includes('heater')?card('炉子',s.heat.built.includes('flue')?'已装排烟设施。烟迹可能暴露住处。':'尚未安装排烟设施，燃烧时留在屋内有中毒风险。'):''}
   ${s.world.radioFound && !outside?'<button data-cmd="radio">收听明日天气预报</button>':''}

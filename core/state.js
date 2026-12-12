@@ -1,3 +1,4 @@
+import { newHealth, validHealth } from '../systems/health.js';
 import { ENEMIES, ENCOUNTERS } from '../data/combat.js';
 import { SAVE_VERSION, PHASES, INITIAL_STATS, INITIAL_SHELTER, INITIAL_OUTDOOR_TEMPERATURE, CAPACITY, LOG_LIMIT } from '../data/balance.js';
 import { INITIAL_INVENTORY, ITEMS, PACKS } from '../data/items.js';
@@ -8,7 +9,7 @@ import { initWorld,RANGES } from '../systems/weather.js';
 import { LOCATIONS,RADIO_SITES } from '../data/locations.js';
 import { setupHeat,PROJECTS } from '../systems/heating.js';
 export function createState() {
-  return { heat:{built:[],coat:false,warmer:false}, version:SAVE_VERSION, time:{day:1,phase:0}, player:{pack:null,name:'幸存者',stats:{...INITIAL_STATS}},
+  return { health:newHealth(), heat:{built:[],coat:false,warmer:false}, version:SAVE_VERSION, time:{day:1,phase:0}, player:{pack:null,name:'幸存者',stats:{...INITIAL_STATS}},
     world:initWorld(INITIAL_OUTDOOR_TEMPERATURE), shelter:{...INITIAL_SHELTER},
     opening:{stage:'story',searched:[]}, inventory:structuredClone(INITIAL_INVENTORY), survivors:[], activeAction:null,
     logs:[{day:1,phase:0,text:'风雪掩盖了街道上的脚印。你在临时避难所醒来。'}], updatedAt:Date.now() };
@@ -38,6 +39,8 @@ export function validateState(s) {
   if(typeof radioFound!=='boolean'||!record(search)||!record(search.counts)||!record(search.ground)||!(search.radioSite===null||RADIO_SITES.includes(search.radioSite)))fail();
   for(const [id,n] of Object.entries(search.counts))if(!LOCATIONS.some(l=>l.id===id)||!Number.isInteger(n)||n<0||n>24)fail();
   for(const [id,items] of Object.entries(search.ground))if(!LOCATIONS.some(l=>l.id===id)||!Array.isArray(items)||items.length>4||items.some(item=>!Object.hasOwn(ITEMS,item)))fail();
+  if(s.health===undefined)s.health=newHealth();
+  if(!validHealth(s.health))fail();
   if(s.heat===undefined){setupHeat(s);s.shelter.fuelHours=0;}
   const h=s.heat;
   if(!record(h)||typeof h.coat!=='boolean'||typeof h.warmer!=='boolean'||!Array.isArray(h.built)||new Set(h.built).size!==h.built.length||h.built.some(id=>typeof id!=='string'||!Object.hasOwn(PROJECTS,id)))fail();
