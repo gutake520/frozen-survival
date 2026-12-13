@@ -3,7 +3,7 @@
 | 任务 | 首读文件 | 相关文件 |
 | --- | --- | --- |
 | 安装、启动 | `manifest.json`, `index.js` | `index.html`, `ui/app.js`, `ui/shell.html` |
-| UI 尺寸、主题、侧边房屋入口 | `styles/base.css` | `style.css`, `ui/icons.js`, `ui/shell.html` |
+| UI 尺寸、主题、可拖动房屋入口 | `styles/base.css`, `ui/launcher.js` | `style.css`, `ui/icons.js`, `ui/shell.html` |
 | 开场与住宅搜寻 | `ui/pages/rooms.js`, `data/rooms.js` | `styles/rooms.css`, `core/actions.js` |
 | 主页 | `ui/pages/home.js` | `styles/home.css`, `ui/components.js` |
 | 饱腹、水分、精力与死亡 | `systems/survival.js` | `core/actions.js`, `ui/app.js` |

@@ -1,3 +1,4 @@
+import { mountLauncher } from './launcher.js';
 import { outsideTemp,temperatureAt } from '../systems/weather.js';
 import { renderMedicine,restText } from './pages/health.js';
 import { renderCombat } from './pages/combat.js';
@@ -57,8 +58,7 @@ export async function mountGame(previewRoot=null){
   }
   let fab;
   if(!previewRoot){
-    fab=document.createElement('button');fab.type='button';fab.id='fs-fab';fab.setAttribute('aria-label','打开末日生存游戏');fab.title=TITLE;fab.innerHTML=icon('house');
-    document.body.append(fab);fab.addEventListener('click',()=>{panel.hidden=false;fab.hidden=true;render();});
+    fab=mountLauncher(TITLE,()=>{panel.hidden=false;fab.hidden=true;render();});
   }else{panel.classList.add('fs-standalone');$('[data-cmd="close"]').hidden=true;panel.hidden=false;}
   function render(){
     const s=game.getState();
