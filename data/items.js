@@ -6,8 +6,8 @@ export const ITEMS = {
   radio:{name:'收音机',icon:'bag'},
   coat:{ name:'厚衣服', icon:'bag' },
 
-  bat:{ name:'棒球棒', icon:'tools' },
-  knife:{ name:'菜刀', icon:'tools' },
+  bat:{ name:'棒球棒', icon:'tools', attack:3 },
+  knife:{ name:'菜刀', icon:'tools', attack:3 },
   noodles:{ name:'方便面', icon:'food', category:'food' },
   food: { name:'食物', icon:'food', category:'food' },
   water: { name:'净水', icon:'water' },

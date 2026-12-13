@@ -36,3 +36,7 @@
 #fs-panel .fs-symptom p{margin-top:6px;line-height:1.7}
 #fs-panel .fs-inventory-row:has([data-cmd="medicate"]){flex-wrap:wrap}
 #fs-panel .fs-inventory-row:has([data-cmd="medicate"]) span{min-width:100px}
+#fs-panel .fs-hand{padding:9px 12px;background:var(--fs-surface);border:1px solid var(--fs-line);border-radius:8px}
+#fs-panel .fs-inventory-row:has([data-cmd="equip"]){flex-wrap:wrap}
+#fs-panel .fs-inventory-row:has([data-cmd="equip"]) span{min-width:92px}
+#fs-panel .fs-card>button[data-cmd="equip"]{display:block;width:100%;margin-top:8px}

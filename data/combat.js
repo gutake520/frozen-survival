@@ -3,8 +3,8 @@ export const ENEMIES = {
   stalker: { name:'僵行者', health:20, attack:5, defense:1, freezes:false }
 };
 export const ENCOUNTERS = {
-  lastDay:15, walkerChance:0.8, midnight:0.6,
-  weather:{晴天:0.05,大雪:0.30,中雪:0.35,小雪:0.35,阴天:0.35}
+  lastDay:15, walkerChance:0.8, midnight:0.25, easyDays:3, earlyLimit:1, limit:2,
+  weather:{晴天:0.03,大雪:0.12,中雪:0.15,小雪:0.15,阴天:0.15}
 };
 export const COMBAT = {
   attack:5, defense:0, reduction:0.7, escape:0.8,

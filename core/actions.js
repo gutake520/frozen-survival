@@ -1,3 +1,4 @@
+import { changeHand } from '../systems/equipment.js';
 import { useMedicine } from '../systems/actions/treat.js';
 import { restBonus, settleHealth } from '../systems/health.js';
 import { addLog, createState, validateState } from './state.js';
@@ -102,6 +103,8 @@ export function createActions({ initial, persist, onChange, combatRandom=Math.ra
       if(result)addLog(s,result);
       if(s.activeAction && !s.player.stats.energy)finishAction(s,false);
     },false,true);},
+    equip(box,id){return update(s=>changeHand(s,box,id));},
+    unequip(box){return update(s=>changeHand(s,box,null));},
     useHeat(box,id){return update(s=>{
       const outside=s.activeAction?.id==='explore';
       if(!['backpack','warehouse'].includes(box)||outside && box!=='backpack'||!s.inventory[box][id])throw new Error('当前无法使用这件物资。');

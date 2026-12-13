@@ -1,3 +1,4 @@
+import { handLabel } from './equipment.js';
 import { mountLauncher } from './launcher.js';
 import { outsideTemp,temperatureAt } from '../systems/weather.js';
 import { renderMedicine,restText } from './pages/health.js';
@@ -116,6 +117,8 @@ export async function mountGame(previewRoot=null){
           if(Number(id)>1){message('避难所等级不足，暂不支持远距离搜寻物资。');break;}
           district=Number(id);building=null;goto('map');break;
         case 'building':building=id;goto('map');break;
+        case 'equip':await run(()=>game.equip(el.dataset.from,id));message('已装备 · '+handLabel(game.getState()));break;
+        case 'unequip':await run(()=>game.unequip(el.dataset.from));message('已卸下装备。');break;
         case 'use-heat':await run(()=>game.useHeat(el.dataset.from,id));message('已使用。');break;
         case 'remove-coat':await run(()=>game.removeCoat());break;
         case 'back-home':goto('home');break;

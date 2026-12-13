@@ -19,7 +19,7 @@ function trip({day=1,phase=0,weather='中雪',rolls=[],health=100,energy=75}={})
 }
 
 test('天气、午夜概率边界和第十五天截止',()=>{
-  for(const [weather,rate,phase] of [['晴天',.05,0],['大雪',.30,1],['小雪',.35,2],['中雪',.35,1],['阴天',.35,0],['晴天',.60,3]]){
+  for(const [weather,rate,phase] of [['晴天',.03,0],['大雪',.12,1],['小雪',.15,2],['中雪',.15,1],['阴天',.15,0],['晴天',.25,3]]){
     assert.ok(trip({day:15,weather,phase,rolls:[rate-.001]}).getState().activeAction.battle);
     assert.equal(trip({weather,phase,rolls:[rate]}).getState().activeAction.battle,undefined);
   }
@@ -88,4 +88,44 @@ test('耗尽精力只返家结算一次，阵亡只能重开',()=>{
   assert.equal(h.getState().activeAction,null);
   assert.throws(()=>h.start('rest'));
   h.restart();assert.equal(h.getState().player.stats.health,100);
+});
+
+test('前三天每时段最多一次，第四天起最多两次，逃跑和读档不重置',()=>{
+  for(const day of [1,3,4,15]){
+    let g=trip({day});
+    g.fight('flee');
+    g=createActions({initial:parseSave(exportSave(g.getState())),combatRandom:()=>0,persist:()=>{}});
+    for(let i=1;i<6;i++){
+      g.step('market');
+      if(day>3&&i===1)g.fight('flee');
+      assert.equal(g.getState().activeAction.battle,undefined);
+    }
+    assert.equal(g.getState().activeAction.encounters,day<=3?1:2);
+    g.finish(true);g.step('market');
+    assert.ok(g.getState().activeAction.battle);
+  }
+});
+
+test('手持物品换装、满包保护、战斗锁定及读档',()=>{
+  const initial=createState();delete initial.player.hand;
+  let g=createActions({initial,combatRandom:()=>0,persist:()=>{}});
+  g.openRooms();g.searchRoom('living');g.equip('warehouse','bat');
+  g.searchRoom('spare');g.searchRoom('kitchen');
+  const saved=parseSave(exportSave(g.getState()));
+  saved.inventory.backpack.water=10;
+  g=createActions({initial:saved,combatRandom:()=>0,persist:()=>{}});
+  assert.throws(()=>g.unequip('backpack'));
+  g.equip('backpack','knife');
+  assert.equal(g.getState().inventory.backpack.bat,1);
+  assert.equal(g.getState().inventory.backpack.knife,undefined);
+  assert.throws(()=>g.equip('backpack','water'));
+  g.start('explore');
+  assert.throws(()=>g.unequip('warehouse'));
+  g.step('inn');
+  assert.throws(()=>g.equip('backpack','bat'));
+  g.fight('attack');assert.equal(g.getState().activeAction.battle.hp,4);
+  g.fight('attack');assert.equal(g.getState().player.stats.health,97);
+  g.finish();g.unequip('warehouse');
+  assert.equal(g.getState().inventory.warehouse.knife,1);
+  assert.equal(g.getState().player.hand,null);
 });

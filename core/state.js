@@ -1,3 +1,4 @@
+import { wearable } from '../systems/equipment.js';
 import { newHealth, validHealth } from '../systems/health.js';
 import { ENEMIES, ENCOUNTERS } from '../data/combat.js';
 import { SAVE_VERSION, PHASES, INITIAL_STATS, INITIAL_SHELTER, INITIAL_OUTDOOR_TEMPERATURE, CAPACITY, LOG_LIMIT } from '../data/balance.js';
@@ -10,7 +11,7 @@ import { initWorld } from '../systems/weather.js';
 import { LOCATIONS,RADIO_SITES } from '../data/locations.js';
 import { setupHeat,PROJECTS } from '../systems/heating.js';
 export function createState() {
-  return { health:newHealth(), heat:{built:[],coat:false,warmer:false}, version:SAVE_VERSION, time:{day:1,phase:0}, player:{pack:null,name:'幸存者',stats:{...INITIAL_STATS}},
+  return { health:newHealth(), heat:{built:[],coat:false,warmer:false}, version:SAVE_VERSION, time:{day:1,phase:0}, player:{hand:null,pack:null,name:'幸存者',stats:{...INITIAL_STATS}},
     world:initWorld(INITIAL_OUTDOOR_TEMPERATURE), shelter:{...INITIAL_SHELTER},
     opening:{stage:'story',searched:[]}, inventory:structuredClone(INITIAL_INVENTORY), survivors:[], activeAction:null,
     logs:[{day:1,phase:0,text:'雪停了。趁天还亮，出门找点吃的。'}], updatedAt:Date.now() };
@@ -56,6 +57,8 @@ export function validateState(s) {
   if(!record(s.inventory))fail();
   const {warehouse,backpack}=s.inventory;
   if(!record(warehouse)||!record(backpack))fail();
+  if(s.player.hand===undefined)s.player.hand=null;
+  if(s.player.hand!==null && !wearable(s.player.hand))fail();
   if(s.player.pack===undefined){
     const owned=!s.opening || s.opening.searched.includes('spare') || warehouse.oldPack || backpack.oldPack;
     delete warehouse.oldPack;
@@ -81,6 +84,9 @@ export function validateState(s) {
     const action=getAction(s.activeAction.id), steps=s.activeAction.steps;
     if(!action||!Array.isArray(steps)||steps.length>action.options.length||(action.id!=='explore' && new Set(steps).size!==steps.length)||steps.some(id=>!action.options.some(opt=>opt.id===id)))fail();
     const b=s.activeAction.battle;
+    if(b!==undefined && s.activeAction.encounters===undefined)s.activeAction.encounters=1;
+    const n=s.activeAction.encounters;
+    if(n!==undefined && (action.id!=='explore'||!Number.isInteger(n)||n<1||n>steps.length||n>ENCOUNTERS.limit))fail();
     if(b!==undefined){
       if(!record(b)||action.id!=='explore'||!search.counts[steps.at(-1)]||s.time.day>ENCOUNTERS.lastDay||
          !s.player.stats.health||s.player.stats.energy<1||typeof b.kind!=='string'||!Object.hasOwn(ENEMIES,b.kind)||

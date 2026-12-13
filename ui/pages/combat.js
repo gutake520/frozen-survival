@@ -1,3 +1,4 @@
+import { handLabel } from '../equipment.js';
 import { ENEMIES,COMBAT } from '../../data/combat.js';
 import { LOCATIONS } from '../../data/locations.js';
 import { frozen,moveCost } from '../../systems/actions/combat.js';
@@ -20,7 +21,7 @@ export function renderCombat(s){
       ${meter('生命',b.hp,enemy.health)}
       <small>攻击 ${enemy.attack}　防御 ${enemy.defense}　${frozen(s)?'冻僵 · 本轮无法行动':''}</small>
       <p aria-live="polite">${escapeHTML(b.message)}</p>`,'fs-enemy')}
-    ${card('你'+(s.health.painkiller?' · 止痛中':'')+(s.health.illness?' · 精力消耗增加':''),`<div class="fs-stats">${meter('生命',health)}${meter('精力',energy)}</div>
+    ${card('你'+(s.health.painkiller?' · 止痛中':'')+(s.health.illness?' · 精力消耗增加':''),`<small>${handLabel(s)}</small><div class="fs-stats">${meter('生命',health)}${meter('精力',energy)}</div>
       <div class="fs-moves">${moves}</div>
       <small>${energy<=3?'精力耗尽将自动返家。':'按钮数字为精力消耗。'}防御减伤 70%，逃跑成功会放弃本次搜寻。</small>`)}
   </div>`;

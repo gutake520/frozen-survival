@@ -1,3 +1,4 @@
+import { equipButton,handLabel } from '../equipment.js';
 import { ROOMS } from '../../data/rooms.js';
 import { ITEMS, PACKS } from '../../data/items.js';
 import { button, card } from '../components.js';
@@ -17,9 +18,13 @@ export function renderRooms(s,selected){
   const room=ROOMS[selected], searched=s.opening.searched;
   const tiles=Object.entries(ROOMS).map(([id,r])=>`<button class="fs-room" data-cmd="search-room" data-id="${id}" aria-pressed="${selected===id}"><i aria-hidden="true"></i><span>${r.name}${searched.includes(id)?' ✓':''}</span></button>`).join('');
   const loot=room?.loot.map(id=>ITEMS[id].name+' ×1').join('、');
+  const equip=room?.loot.filter(id=>ITEMS[id].attack).map(id=>{
+    const box=s.inventory.backpack[id]?'backpack':'warehouse';
+    return s.player.hand===id?'<small>已装备 · '+handLabel(s)+'</small>':s.inventory[box][id]?equipButton(s,id,box):'';
+  }).join('');
   return `<h2>搜索房间</h2><p class="fs-muted">点选房间，搜寻能带走的物资。</p>
     <div class="fs-plan">${tiles}</div>
-    ${room?card(room.name,`<p>${room.text}</p><small>${room.pack?'已解锁随身背包 · '+PACKS[room.pack].capacity+' 格':loot?'搜得 · '+loot:'没有找到物资'}</small>`):''}
+    ${room?card(room.name,`<p>${room.text}</p><small>${room.pack?'已解锁随身背包 · '+PACKS[room.pack].capacity+' 格':loot?'搜得 · '+loot:'没有找到物资'}</small>${equip}`):''}
     ${s.player.pack?'<button data-nav="bag">整理随身物资</button>':'<p class="fs-muted">尚未找到背包，屋内搜到的物资先存入仓库。</p>'}
     ${button('出门找物资','start','explore','class="fs-primary"')}`;
 }

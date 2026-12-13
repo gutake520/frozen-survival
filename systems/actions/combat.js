@@ -1,3 +1,4 @@
+import { playerAttack } from '../equipment.js';
 import { energyCost } from '../health.js';
 import { COMBAT, ENCOUNTERS, ENEMIES } from '../../data/combat.js';
 import { revealLoot } from './explore.js';
@@ -10,8 +11,11 @@ export function search(s,id,random){
   counts[id]=(counts[id]||0)+1;
   s.activeAction.steps.push(id);
   const rate=s.time.phase===3?ENCOUNTERS.midnight:ENCOUNTERS.weather[weather];
-  if(s.time.day>ENCOUNTERS.lastDay || random()>=rate)return revealLoot(s);
+  const limit=s.time.day<=ENCOUNTERS.easyDays?ENCOUNTERS.earlyLimit:ENCOUNTERS.limit;
+  const encounters=s.activeAction.encounters??0;
+  if(s.time.day>ENCOUNTERS.lastDay || encounters>=limit || random()>=rate)return revealLoot(s);
   if(!stats.energy)return;
+  s.activeAction.encounters=encounters+1;
   const kind=random()<ENCOUNTERS.walkerChance?'walker':'stalker';
   s.activeAction.battle={kind,hp:ENEMIES[kind].health,round:1,message:'脚步声突然停了。它发现了你。'};
 }
@@ -40,7 +44,7 @@ export function takeTurn(s,move,random){
   }
   let text=move==='guard'?'你护住了自己。':'没能逃脱。';
   if(move==='attack'){
-    const dealt=Math.min(b.hp,Math.max(1,COMBAT.attack-enemy.defense));
+    const dealt=Math.min(b.hp,Math.max(1,playerAttack(s)-enemy.defense));
     b.hp-=dealt;
     if(!b.hp){
       delete s.activeAction.battle;
