@@ -1,3 +1,4 @@
+import { validLook } from '../data/appearance.js';
 import { changeHand } from '../systems/equipment.js';
 import { useMedicine } from '../systems/actions/treat.js';
 import { restBonus, settleHealth } from '../systems/health.js';
@@ -61,6 +62,10 @@ export function createActions({ initial, persist, onChange, combatRandom=Math.ra
   }
   return {
     getState:()=>state,
+    setLook(look){return update(s=>{
+      if(!validLook(look))throw new Error('形象选项无效。');
+      s.player.look={...look};
+    });},
     openRooms(){return update(s=>{
       if(s.opening?.stage!=='story')throw new Error('序章已经读过。');
       s.opening.stage='rooms';

@@ -24,7 +24,7 @@ export function renderRooms(s,selected){
     const box=s.inventory.backpack[id]?'backpack':'warehouse';
     return s.player.hand===id?'<small>已装备 · '+handLabel(s)+'</small>':s.inventory[box][id]?equipButton(s,id,box):'';
   }).join('');
-  return `<h2>搜索房间</h2><p class="fs-muted">点选房间，搜寻能带走的物资。</p>
+  return `<div class="fs-edit-link"><h2>搜索房间</h2>${button('自定义形象','edit-look')}</div><p class="fs-muted">点选房间，搜寻能带走的物资。</p>
     <div class="fs-plan">${tiles}</div>
     ${room?card(room.name,`<p>${room.text}</p><small>${room.pack?'已解锁随身背包 · '+PACKS[room.pack].capacity+' 格':loot?'搜得 · '+loot:'没有找到物资'}</small>${equip}`):''}
     ${s.player.pack?'<button data-nav="bag">整理随身物资</button>':'<p class="fs-muted">尚未找到背包，屋内搜到的物资先存入仓库。</p>'}

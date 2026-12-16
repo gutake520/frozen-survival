@@ -1,3 +1,6 @@
+import { renderEditor } from './pages/appearance.js';
+import { options } from '../data/appearance.js';
+import { portrait } from './portrait.js';
 import { handLabel } from './equipment.js';
 import { mountLauncher } from './launcher.js';
 import { outsideTemp,temperatureAt } from '../systems/weather.js';
@@ -26,6 +29,7 @@ export async function mountGame(previewRoot=null){
   const panel=template.content.firstElementChild;
   (previewRoot||document.body).append(panel);
   const $=selector=>panel.querySelector(selector), content=$('#fs-content'), notice=$('#fs-notice');
+  let draftLook,lookField='hair',returnPage='person';
   let selectedRoom=null,district=null,building=null;
   let page='home',bagTab='warehouse',personTab='self',recovery=false,slot=1,game;
   function message(text=''){notice.textContent=text;notice.hidden=!text;}
@@ -36,6 +40,7 @@ export async function mountGame(previewRoot=null){
       raw=window.localStorage.getItem(slotKey(id));
       initial=raw===null?createState():parseSave(raw);
     }catch{initial=createState();recovery=true;}
+    draftLook=null;
     slot=id;
     selectedRoom=null;district=null;building=null;
     page=recovery?'settings':'home';
@@ -71,7 +76,7 @@ export async function mountGame(previewRoot=null){
     if(battle && page!=='settings')page='map';
     const nav=battle?NAV.filter(([id])=>id==='map'||id==='settings'):inOpening?NAV.filter(([id])=>id==='home'||id==='settings'):NAV;
     $('#fs-nav').classList.toggle('fs-opening-nav',Boolean(inOpening||battle));
-    $('#fs-nav').innerHTML=nav.map(([id,label,i])=>`<button data-nav="${id}" aria-current="${id===page?'page':'false'}">${icon(i)}<small>${battle && id==='map'?'战斗':label}</small></button>`).join('');
+    $('#fs-nav').innerHTML=nav.map(([id,label,i])=>`<button data-nav="${id}" aria-current="${id===page?'page':'false'}">${id==='person'?portrait(s.player.look):icon(i)}<small>${battle && id==='map'?'战斗':label}</small></button>`).join('');
     const renderers={medicine:()=>renderMedicine(s),home:()=>renderHome(s),map:()=>renderMap(s,district,building),bag:()=>renderBag(s,bagTab),person:()=>renderPerson(s,personTab),settings:()=>renderSettings(s,recovery,slot,SLOT_IDS.map(id=>slotSummary(window.localStorage,id)))};
     if(!recovery && page!=='settings' && s.player.stats.health<=0){
       content.innerHTML=`<section class="fs-card"><h2>生存结束</h2><p>你的记录停在第 ${s.time.day} 天的${PHASES[s.time.phase]}。</p><button data-cmd="restart">重新开始</button></section>`;
@@ -90,6 +95,10 @@ export async function mountGame(previewRoot=null){
       content.innerHTML=renderCombat(s);
       return;
     }
+    if(page==='appearance' && draftLook){
+      content.innerHTML=renderEditor(draftLook,lookField);
+      return;
+    }
     const opening=inOpening && page!=='settings' && page!=='bag';
     if(opening && s.opening.stage==='story'){content.innerHTML=renderStory(s.world.forecast[0].type);return;}
     if(opening || (page==='rooms' && s.opening && !s.activeAction)){
@@ -99,7 +108,7 @@ export async function mountGame(previewRoot=null){
     if(page==='rooms')page='home';
     content.innerHTML=renderers[page]();
   }
-  function goto(next){page=next;message();render();content.scrollTop=0;}
+  function goto(next){if(next!=='appearance')draftLook=null;page=next;message();render();content.scrollTop=0;}
   const handleRecovery=fn=>{
     const wasRecovery=recovery;recovery=false;
     try{fn();}catch(error){recovery=wasRecovery;throw error;}
@@ -169,6 +178,25 @@ export async function mountGame(previewRoot=null){
         case 'finish': await run(()=>game.finish());goto('home');break;
         case 'cancel': await run(()=>game.cancel());goto('home');break;
         case 'bag-tab': if(id==='warehouse'&&game.getState().activeAction?.id==='explore'){message('外出期间不能查看仓库。');break;}bagTab=id;render();break;
+        case 'edit-look':
+          returnPage=page;
+          draftLook={...game.getState().player.look};
+          lookField='hair';goto('appearance');break;
+        case 'look-tab':
+          if(draftLook && Object.hasOwn(options,id)){lookField=id;render();}
+          break;
+        case 'pick-look':
+          if(draftLook && options[lookField][Number(id)]){
+            draftLook[lookField]=Number(id);
+            render();
+          }
+          break;
+        case 'cancel-look':goto(returnPage);break;
+        case 'save-look':{
+          const chosen=draftLook;
+          await run(()=>game.setLook(chosen));
+          goto(returnPage);message('形象已保存。');break;
+        }
         case 'person-tab': personTab=id;render();break;
         case 'transfer': {const n=Number(el.closest('[data-item-row]').querySelector('input').value);await run(()=>game.transfer(el.dataset.from,id,n));break;}
         case 'save': await run(()=>game.save());message('存档已保存。');break;
