@@ -6,6 +6,7 @@
 | UI 尺寸、主题、可拖动房屋入口 | `styles/base.css`, `ui/launcher.js` | `style.css`, `ui/icons.js`, `ui/shell.html` |
 | 开场与住宅搜寻 | `ui/pages/rooms.js`, `data/rooms.js` | `styles/rooms.css`, `core/actions.js` |
 | 主页 | `ui/pages/home.js` | `styles/home.css`, `ui/components.js` |
+| 像素避难所、天气与炉火动效 | `ui/shelter.js` | `styles/home.css`, `tests/shelter.test.js` |
 | 饱腹、水分、精力与死亡 | `systems/survival.js` | `core/actions.js`, `ui/app.js` |
 | 时间、四个行动时段 | `core/time.js` | `core/actions.js`, `data/balance.js` |
 | 行动会话、结束和取消 | `core/actions.js` | `ui/pages/action.js`, `systems/actions/index.js` |

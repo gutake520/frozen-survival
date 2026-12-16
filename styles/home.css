@@ -33,3 +33,15 @@
 #fs-panel .fs-journal article:last-child{padding-bottom:0}
 #fs-panel .fs-journal small{display:block;font-size:10px;margin-bottom:2px;font-weight:600}
 #fs-panel .fs-journal p{font-size:12px;line-height:1.65;overflow-wrap:anywhere}
+
+#fs-panel svg.fs-pixel-home{display:block;width:100%;height:auto;aspect-ratio:200/90;stroke:none;fill:none;border-radius:8px;overflow:hidden;background:#272338}
+#fs-panel .fs-flakes{animation:fs-snowfall 5s linear infinite}
+#fs-panel .fs-f1{animation-duration:3s;animation-delay:-1.3s}
+#fs-panel .fs-fire{animation:fs-flicker .55s steps(3) infinite alternate;transform-origin:center bottom;transform-box:fill-box}
+#fs-panel .fs-fire1{animation-delay:-.3s;animation-duration:.37s}
+#fs-panel .fs-fire2{animation-delay:-.2s;animation-duration:.45s}
+@keyframes fs-snowfall{to{transform:translate(-9px,38px)}}
+@keyframes fs-flicker{to{transform:scaleY(.58)}}
+@media(prefers-reduced-motion:reduce){
+  #fs-panel .fs-flakes,#fs-panel .fs-fire{animation:none}
+}

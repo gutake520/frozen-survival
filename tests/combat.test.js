@@ -12,7 +12,7 @@ function trip({day=1,phase=0,weather='中雪',rolls=[],health=100,energy=75}={})
   Object.assign(initial.player.stats,{health,energy});
   initial.world.forecast[0].type=weather;
   initial.world.search.radioSite='market';
-  const game=createActions({initial,persist:()=>{},combatRandom:()=>rolls.shift()??0});
+  const game=createActions({initial,healthRandom:()=>1,persist:()=>{},combatRandom:()=>rolls.shift()??0});
   game.start('explore');
   game.step('market');
   return game;
