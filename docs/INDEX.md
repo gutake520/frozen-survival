@@ -22,9 +22,9 @@
 | 加固安全屋 | `systems/actions/fortify.js` | `ui/pages/action.js` |
 | 仓库、背包装备与容量、物资转移 | `systems/inventory.js` | `data/items.js`, `ui/pages/bag.js`, `data/balance.js` |
 | 自定义像素形象 | `data/appearance.js`, `ui/portrait.js` | `ui/pages/appearance.js`, `styles/appearance.css` |
-| 人物、幸存者 | `ui/pages/person.js` | `data/survivors.js`, `core/state.js` |
+| 人物、改名、幸存者 | `ui/pages/person.js`, `ui/name.js` | `data/survivors.js`, `core/state.js` |
 | 数值占位、初始状态 | `data/balance.js` | `core/state.js`, `data/items.js` |
-| 五个存档位、刷新、导入导出 | `storage/saves.js`, `storage/backup.js` | `core/state.js`, `core/actions.js`, `ui/pages/settings.js` |
+| 五个存档位、删除、刷新、导入导出 | `storage/saves.js`, `storage/backup.js` | `core/state.js`, `core/actions.js`, `ui/pages/settings.js` |
 | UI 事件和页面切换 | `ui/app.js` | `ui/pages/`, `ui/components.js` |
 | 测试 | `tests/core.test.js` | `package.json` |
 

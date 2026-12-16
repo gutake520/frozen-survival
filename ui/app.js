@@ -10,7 +10,7 @@ import { LOCATIONS } from '../data/locations.js';
 import { PHASES, TITLE } from '../data/balance.js';
 import { createState } from '../core/state.js';
 import { createActions } from '../core/actions.js';
-import { slotKey,currentSlot,rememberSlot,SLOT_IDS,slotSummary,parseSave,writeSave,withSaveLock } from '../storage/saves.js';
+import { slotKey,currentSlot,rememberSlot,SLOT_IDS,slotSnapshot,deleteSlot,parseSave,writeSave,withSaveLock } from '../storage/saves.js';
 import { downloadSave,importFile } from '../storage/backup.js';
 import { icon } from './icons.js';
 import { renderHome } from './pages/home.js';
@@ -29,6 +29,7 @@ export async function mountGame(previewRoot=null){
   const panel=template.content.firstElementChild;
   (previewRoot||document.body).append(panel);
   const $=selector=>panel.querySelector(selector), content=$('#fs-content'), notice=$('#fs-notice');
+  let snapshots=[];
   let draftLook,lookField='hair',returnPage='person';
   let selectedRoom=null,district=null,building=null;
   let page='home',bagTab='warehouse',personTab='self',recovery=false,slot=1,game;
@@ -77,7 +78,10 @@ export async function mountGame(previewRoot=null){
     const nav=battle?NAV.filter(([id])=>id==='map'||id==='settings'):inOpening?NAV.filter(([id])=>id==='home'||id==='settings'):NAV;
     $('#fs-nav').classList.toggle('fs-opening-nav',Boolean(inOpening||battle));
     $('#fs-nav').innerHTML=nav.map(([id,label,i])=>`<button data-nav="${id}" aria-current="${id===page?'page':'false'}">${id==='person'?portrait(s.player.look):icon(i)}<small>${battle && id==='map'?'战斗':label}</small></button>`).join('');
-    const renderers={medicine:()=>renderMedicine(s),home:()=>renderHome(s),map:()=>renderMap(s,district,building),bag:()=>renderBag(s,bagTab),person:()=>renderPerson(s,personTab),settings:()=>renderSettings(s,recovery,slot,SLOT_IDS.map(id=>slotSummary(window.localStorage,id)))};
+    const renderers={medicine:()=>renderMedicine(s),home:()=>renderHome(s),map:()=>renderMap(s,district,building),bag:()=>renderBag(s,bagTab),person:()=>renderPerson(s,personTab),settings:()=>{
+      snapshots=SLOT_IDS.map(id=>slotSnapshot(window.localStorage,id));
+      return renderSettings(s,recovery,slot,snapshots);
+    }};
     if(!recovery && page!=='settings' && s.player.stats.health<=0){
       content.innerHTML=`<section class="fs-card"><h2>生存结束</h2><p>你的记录停在第 ${s.time.day} 天的${PHASES[s.time.phase]}。</p><button data-cmd="restart">重新开始</button></section>`;
       return;
@@ -146,6 +150,18 @@ export async function mountGame(previewRoot=null){
           message('气象广播 · 明日'+tomorrow.type+'，白天 '+tomorrow.temp+'°C，傍晚 '+temperatureAt(tomorrow,2)+'°C，午夜 '+temperatureAt(tomorrow,3)+'°C。');break;
         }
         case 'refresh': await run(()=>{window.sessionStorage.setItem(refreshKey,String(slot));window.location.reload();});break;
+        case 'delete-slot':{
+          const target=Number(id);
+          const entry=snapshots[target-1];
+          if(typeof entry?.raw!=='string')break;
+          if(!window.confirm('确定删除存档 '+target+'（'+entry.summary+'）吗？删除后无法恢复。'))break;
+          await run(()=>{
+            deleteSlot(window.localStorage,target,entry.raw);
+            if(target===slot)loadSlot(slot);
+          });
+          goto('settings');message('已删除存档 '+target+'。');
+          break;
+        }
         case 'switch-slot': {
           const id=Number(el.dataset.id);
           rememberSlot(window.localStorage,id);
@@ -178,6 +194,15 @@ export async function mountGame(previewRoot=null){
         case 'finish': await run(()=>game.finish());goto('home');break;
         case 'cancel': await run(()=>game.cancel());goto('home');break;
         case 'bag-tab': if(id==='warehouse'&&game.getState().activeAction?.id==='explore'){message('外出期间不能查看仓库。');break;}bagTab=id;render();break;
+        case 'cancel-name':{
+          const editor=el.closest('details');
+          editor.querySelector('input').value=game.getState().player.name;
+          editor.open=false;break;
+        }
+        case 'save-name':{
+          const name=el.closest('details').querySelector('input').value;
+          await run(()=>game.rename(name));message('名字已保存。');break;
+        }
         case 'edit-look':
           returnPage=page;
           draftLook={...game.getState().player.look};

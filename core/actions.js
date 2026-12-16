@@ -62,6 +62,11 @@ export function createActions({ initial, persist, onChange, combatRandom=Math.ra
   }
   return {
     getState:()=>state,
+    rename(name){return update(s=>{
+      if(typeof name!=='string'||!name.trim())throw new Error('请先输入名字。');
+      if(name.trim().length>60)throw new Error('名字太长了。');
+      s.player.name=name.trim();
+    });},
     setLook(look){return update(s=>{
       if(!validLook(look))throw new Error('形象选项无效。');
       s.player.look={...look};

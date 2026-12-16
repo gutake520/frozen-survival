@@ -15,13 +15,21 @@ export function rememberSlot(storage,id){
   slotKey(id);
   storage.setItem(ACTIVE_KEY,String(id));
 }
-export function slotSummary(storage,id){
+export function slotSnapshot(storage,id){
+  let raw;
   try{
-    const raw=storage.getItem(slotKey(id));
-    if(raw===null)return '空档';
+    raw=storage.getItem(slotKey(id));
+    if(raw===null)return {raw,summary:'空档'};
     const state=parseSave(raw);
-    return '第 '+state.time.day+' 天 · '+PHASES[state.time.phase];
-  }catch{return '读取失败';}
+    return {raw,summary:state.player.name+' · 第 '+state.time.day+' 天 · '+PHASES[state.time.phase]};
+  }catch{return {raw,summary:'读取失败'};}
+}
+export function slotSummary(storage,id){return slotSnapshot(storage,id).summary;}
+export function deleteSlot(storage,id,expectedRaw){
+  const key=slotKey(id);
+  if(typeof expectedRaw!=='string'||storage.getItem(key)!==expectedRaw)
+    throw new Error('存档已变化，请重新打开设置核对。');
+  storage.removeItem(key);
 }
 export const MAX_SAVE_SIZE=1024*1024;
 export function parseSave(text){
