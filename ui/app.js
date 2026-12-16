@@ -63,7 +63,7 @@ export async function mountGame(previewRoot=null){
   }else{panel.classList.add('fs-standalone');$('[data-cmd="close"]').hidden=true;panel.hidden=false;}
   function render(){
     const s=game.getState();
-    $('#fs-title').textContent=TITLE;
+    $('#fs-title').innerHTML=icon('snow')+TITLE;
     $('#fs-time').innerHTML=`<b>第 ${String(s.time.day).padStart(2,'0')} 天</b><small>${s.world.forecast[0].type} ${outsideTemp(s)}°C</small>`;
     $('#fs-phase').innerHTML=PHASES.map((p,i)=>`<div class="${i===s.time.phase?'is-current':i<s.time.phase?'is-past':''}"><span></span>${p}</div>`).join('');
     const inOpening=!recovery && s.opening && s.opening.stage!=='done';

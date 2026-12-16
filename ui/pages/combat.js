@@ -1,3 +1,4 @@
+import { street } from '../street.js';
 import { handLabel } from '../equipment.js';
 import { ENEMIES,COMBAT } from '../../data/combat.js';
 import { LOCATIONS } from '../../data/locations.js';
@@ -16,7 +17,7 @@ export function renderCombat(s){
     return button(label+' −'+cost,'fight',id,energy<cost?'disabled':'');
   }).join('');
   return `<div class="fs-battle">
-    <small>${location.name} · 搜寻 ${steps.length}/6</small>
+    ${street(s.time.phase,s.world.forecast[0].type,b.kind)}<small>${location.name} · 搜寻 ${steps.length}/6</small>
     ${card(enemy.name+' · 第 '+b.round+' 回合',`
       ${meter('生命',b.hp,enemy.health)}
       <small>攻击 ${enemy.attack}　防御 ${enemy.defense}　${frozen(s)?'冻僵 · 本轮无法行动':''}</small>

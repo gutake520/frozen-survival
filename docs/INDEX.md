@@ -4,6 +4,7 @@
 | --- | --- | --- |
 | 安装、启动 | `manifest.json`, `index.js` | `index.html`, `ui/app.js`, `ui/shell.html` |
 | UI 尺寸、主题、可拖动房屋入口 | `styles/base.css`, `ui/launcher.js` | `style.css`, `ui/icons.js`, `ui/shell.html` |
+| 像素主题、图标和街景 | `styles/pixel.css`, `ui/icons.js` | `ui/street.js` |
 | 开场与住宅搜寻 | `ui/pages/rooms.js`, `data/rooms.js` | `styles/rooms.css`, `core/actions.js` |
 | 主页 | `ui/pages/home.js` | `styles/home.css`, `ui/components.js` |
 | 像素避难所、天气与炉火动效 | `ui/shelter.js` | `styles/home.css`, `tests/shelter.test.js` |
