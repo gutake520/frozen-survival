@@ -1,5 +1,7 @@
 import { MEDS } from './medicine.js';
 export const ITEMS = {
+  cloth:{name:'布',icon:'material'},
+  cotton:{name:'棉花',icon:'material'},
   wood:{name:'木材',icon:'material',category:'material'},
   coal:{name:'煤炭',icon:'fuel',category:'fuel'},
   warmer:{name:'暖宝宝',icon:'bag'},

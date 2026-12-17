@@ -112,14 +112,6 @@
   #fs-panel .fs-shelter-stats b{font-size:16px}
   #fs-panel .fs-house-mark{display:none}
 }
-#fs-panel .fs-inventory-row:has(input){display:grid;grid-template-columns:26px minmax(0,1fr) 48px 51px;gap:6px}
-#fs-panel .fs-inventory-row:has(input)>svg{grid-column:1;grid-row:1}
-#fs-panel .fs-inventory-row:has(input)>span{grid-column:2/4;grid-row:1;min-width:0}
-#fs-panel .fs-inventory-row:has(input)>button:not([data-cmd=transfer]){grid-column:4;grid-row:1;padding:6px 3px}
-#fs-panel .fs-inventory-row input{grid-column:3;grid-row:2}
-#fs-panel .fs-inventory-row [data-cmd=transfer]{grid-column:4;grid-row:2;padding:6px 3px}
-#fs-panel .fs-inventory-row:has(input):not(:has(button:not([data-cmd=transfer])))>span{grid-column:2}
-#fs-panel .fs-inventory-row:has(input):not(:has(button:not([data-cmd=transfer]))) :is(input,button){grid-row:1}
 #fs-panel .fs-profile~.fs-hand{margin:10px 0}
 #fs-panel .fs-battle .fs-stats .fs-stat:first-child i{background:#fb7972}
 #fs-panel .fs-vital[data-stat=temperature] i{background:#f69968}
@@ -135,3 +127,7 @@
 #fs-panel .fs-name-editor .fs-button-row{margin:6px 0;gap:4px}
 #fs-panel .fs-name-editor button{font-size:12px;min-height:38px;margin:0;padding:5px 6px}
 #fs-panel .fs-slot-row button[data-cmd=switch-slot]{text-wrap:balance}
+#fs-panel .fs-inventory-row .fs-item-controls{display:flex;align-items:center;justify-content:flex-end;gap:6px;flex-wrap:wrap;width:100%}
+#fs-panel .fs-item-controls [data-cmd=discard]{margin-right:auto;color:#ffb4a8}
+#fs-panel .fs-item-controls input{height:38px;text-align:center}
+#fs-panel .fs-pack-patch{margin:12px 0;display:grid;gap:6px}

@@ -8,10 +8,50 @@ import { ITEMS, PACKS } from '../../data/items.js';
 import { inventoryUsed, capacity } from '../../systems/inventory.js';
 import { card, button, tabs } from '../components.js';
 import { icon } from '../icons.js';
+
+function itemRow(s,box,id,n,outside){
+  const item=ITEMS[id], transfer=!outside && s.player.pack;
+  const from='data-from="'+box+'"';
+  const actions=[equipButton(s,id,box)];
+  if(MEDS[id])actions.push(button('使用','medicate',id,from));
+  if(id==='coat'){
+    if(!s.heat.coat)actions.push(button('穿上','use-heat',id,from));
+    actions.push(button('拆解','dismantle',id,from));
+  }
+  if(id==='warmer')actions.push(button('贴上','use-heat',id,from));
+  if(!outside && Object.hasOwn(FUEL_HOURS,id) && s.heat.built.includes('heater'))
+    actions.push(button('添燃料','use-heat',id,from));
+  if(SUPPLIES[id])actions.push(button(SUPPLIES[id].label,'consume',id,from));
+  const controls=[];
+  if(id!=='radio')controls.push(button('丢弃','discard',id,from));
+  if(transfer||n>1)controls.push(`<input aria-label="${item.name}操作数量" type="number" min="1" max="${n}" value="1" inputmode="numeric">`);
+  if(transfer)controls.push(button(box==='warehouse'?'取出':'存入','transfer',id,from));
+  return `<div class="fs-option fs-inventory-row" data-item-row>
+    ${icon(['coat','radio'].includes(id)?id:item.icon)}
+    <span><strong>${item.name}</strong><small>数量：${n}${MEDS[id]?' · '+effect(id):''}${item.attack?' · 攻击 +'+item.attack:''}</small></span>
+    ${actions.join('')}${controls.length?'<div class="fs-item-controls">'+controls.join('')+'</div>':''}</div>`;
+}
+
+function patchControls(s,outside){
+  if(s.player.pack!=='oldPack')return '';
+  if(s.player.patched)return '<p>旧背包已打补丁 · 容量 +2 格</p>';
+  if(outside)return '<p>回避难所可用 2 份布给旧背包打补丁。</p>';
+  const count=(s.inventory.backpack.cloth||0)+(s.inventory.warehouse.cloth||0);
+  return '<div class="fs-pack-patch"><small>布 '+count+'/2 · 仓库和背包合计，仅可缝补一次</small>'+
+    button('旧背包打补丁 · +2 格','patch','',count<2?'disabled':'')+'</div>';
+}
+
 export function renderBag(s,selected){
-  const outside=s.activeAction?.id==='explore', box=outside?'backpack':selected, inv=s.inventory[box], used=inventoryUsed(inv);
-  if(!s.player.pack && box==='backpack')return handRow(s,'warehouse')+(outside?'':tabs([['warehouse','避难所仓库'],['backpack','随身背包']],box,'bag-tab'))+card('随身背包未解锁','回家搜寻次卧可以找到旧背包。');
-  return `${tabs([['warehouse','避难所仓库'],['backpack','随身背包']],box,'bag-tab')}${handRow(s,box)}${outside?'<p class="fs-demo-note">外出期间仅可查看随身背包，返回避难所后方可存取物资。</p>':''}
-  ${card(box==='warehouse'?'避难所仓库':PACKS[s.player.pack].name,`<div class="fs-capacity"><span>容量（演示）</span><b>${used} / ${capacity(s,box)}</b></div><div class="fs-meter"><i style="width:${used/capacity(s,box)*100}%"></i></div>
-   <div class="fs-option-list">${Object.entries(inv).map(([id,n])=>`<div class="fs-option fs-inventory-row" data-item-row>${icon(['coat','radio'].includes(id)?id:ITEMS[id].icon)}<span><strong>${ITEMS[id].name}</strong><small>数量：${n}${MEDS[id]?' · '+effect(id):''}${ITEMS[id].attack?' · 攻击 +'+ITEMS[id].attack:''}</small></span>${equipButton(s,id,box)}${MEDS[id]?button('使用','medicate',id,`data-from="${box}"`):''}${(id==='coat'||id==='warmer'||(!outside && Object.hasOwn(FUEL_HOURS,id)))?button(id==='coat'?'穿上':id==='warmer'?'贴上':'添燃料','use-heat',id,`data-from="${box}"`):''}${SUPPLIES[id]?button(SUPPLIES[id].label,'consume',id,`data-from="${box}"`):''}${outside||!s.player.pack?'':`<input aria-label="${ITEMS[id].name}转移数量" type="number" min="1" max="${n}" value="1" inputmode="numeric">${button(box==='warehouse'?'取出':'存入','transfer',id,`data-from="${box}"`)}`}</div>`).join('')||'<p class="fs-empty">当前没有物资。</p>'}</div><p class="fs-muted">在避难所内整理背包不占用行动次数。</p>`)} `;
+  const outside=s.activeAction?.id==='explore', box=outside?'backpack':selected, inv=s.inventory[box];
+  const nav=tabs([['warehouse','避难所仓库'],['backpack','随身背包']],box,'bag-tab');
+  if(!s.player.pack && box==='backpack')return handRow(s,'warehouse')+(outside?'':nav)+card('随身背包未解锁','回家搜寻次卧可以找到旧背包。');
+  const used=inventoryUsed(inv),max=capacity(s,box);
+  const rows=Object.entries(inv).map(([id,n])=>itemRow(s,box,id,n,outside)).join('');
+  return nav+handRow(s,box)+(s.heat.coat?button('脱下厚衣服','remove-coat'):'')+
+    (outside?'<p class="fs-demo-note">外出期间仅可整理随身物资。</p>':'')+
+    card(box==='warehouse'?'避难所仓库':PACKS[s.player.pack].name,`
+    <div class="fs-capacity"><span>容量</span><b>${used} / ${max}</b></div>
+    <div class="fs-meter"><i style="width:${used/max*100}%"></i></div>
+    ${patchControls(s,outside)}
+    <div class="fs-option-list">${rows||'<p class="fs-empty">当前没有物资。</p>'}</div>`);
 }

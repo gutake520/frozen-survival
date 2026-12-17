@@ -1,3 +1,4 @@
+import { ITEMS } from '../data/items.js';
 import { musicPlayer } from './music.js';
 import { channel } from '../systems/radio.js';
 import { renderRadio } from './pages/radio.js';
@@ -141,6 +142,24 @@ export async function mountGame(previewRoot=null){
         case 'building':building=id;goto('map');break;
         case 'equip':await run(()=>game.equip(el.dataset.from,id));message('已装备 · '+handLabel(game.getState()));break;
         case 'unequip':await run(()=>game.unequip(el.dataset.from));message('已卸下装备。');break;
+        case 'discard':{
+          const n=Number(el.closest('[data-item-row]').querySelector('input')?.value??1);
+          if(!Number.isSafeInteger(n)||n<1||n>game.getState().inventory[el.dataset.from][id])throw new Error('请填写有效的丢弃数量。');
+          if(window.confirm('丢弃'+ITEMS[id].name+' ×'+n+'？丢弃后无法找回。')){
+            await run(()=>game.discard(el.dataset.from,id,n));message('已丢弃'+ITEMS[id].name+' ×'+n+'。');
+          }
+          break;
+        }
+        case 'dismantle':
+          if(window.confirm('拆解 1 件厚衣服，获得 1 份布和 1 份棉花？拆解后无法穿回。')){
+            await run(()=>game.dismantle(el.dataset.from));message('拆解完成，获得布 ×1、棉花 ×1。');
+          }
+          break;
+        case 'patch':
+          if(window.confirm('用 2 份布给旧背包打补丁？容量永久增加 2 格，仅限一次。')){
+            await run(()=>game.patch());message('缝补完成，旧背包容量增加 2 格。');
+          }
+          break;
         case 'use-heat':await run(()=>game.useHeat(el.dataset.from,id));message('已使用。');break;
         case 'remove-coat':await run(()=>game.removeCoat());break;
         case 'back-home':goto('home');break;

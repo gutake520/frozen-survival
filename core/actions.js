@@ -6,7 +6,7 @@ import { restBonus, settleHealth } from '../systems/health.js';
 import { addLog, createState, validateState } from './state.js';
 import { advancePhase } from './time.js';
 import { getAction } from '../systems/actions/index.js';
-import { transferItem } from '../systems/inventory.js';
+import { transferItem, removeItem, dismantleCoat, patchPack } from '../systems/inventory.js';
 
 import { ROOMS } from '../data/rooms.js';
 import { inventoryUsed, capacity } from '../systems/inventory.js';
@@ -85,6 +85,11 @@ export function createActions({ initial, persist, onChange, combatRandom=Math.ra
       const bag=s.inventory[box];
       if(inventoryUsed(bag)+room.loot.length>capacity(s,box))throw new Error('空间不足，请先整理物资。');
       for(const item of room.loot)bag[item]=(bag[item]||0)+1;
+      const store=s.inventory.warehouse;
+      for(const [item,n] of Object.entries(room.stash||{})){
+        if(inventoryUsed(store)+n>capacity(s,'warehouse'))throw new Error('请先腾出仓库空间。');
+        store[item]=(store[item]||0)+n;
+      }
       s.opening.searched.push(id);
       addLog(s,'搜寻了'+room.name+'。');
     });},
@@ -165,6 +170,9 @@ export function createActions({ initial, persist, onChange, combatRandom=Math.ra
       finishAction(s,keepSearching);
     },!keepSearching);},
     cancel(){return update(s=>{if(!s.activeAction || s.activeAction.steps.length)throw new Error('已有行动记录，请正常结束。');s.activeAction=null;});},
+    discard(box,id,n){return update(s=>removeItem(s,box,id,n));},
+    dismantle(box){return update(s=>dismantleCoat(s,box));},
+    patch(){return update(patchPack);},
     transfer(from,id,n){return update(s=>transferItem(s,from,id,n));},
     save(){return replace(state);},
     importSave(next){return replace(validateState(next));},

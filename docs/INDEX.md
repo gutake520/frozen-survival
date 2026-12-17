@@ -21,7 +21,7 @@
 | 手持装备与攻击力 | `systems/equipment.js`, `data/items.js` | `ui/equipment.js`, `core/actions.js` |
 | 供暖、衣物、风险 | `systems/heating.js` | `core/actions.js`, `data/locations.js` |
 | 加固安全屋 | `systems/actions/fortify.js` | `ui/pages/action.js` |
-| 仓库、背包装备与容量、物资转移 | `systems/inventory.js` | `data/items.js`, `ui/pages/bag.js`, `data/balance.js` |
+| 仓库、丢弃、拆衣、背包补丁与转移 | `systems/inventory.js` | `data/items.js`, `ui/pages/bag.js`, `data/balance.js`, `tests/pack.test.js` |
 | 自定义像素形象 | `data/appearance.js`, `ui/portrait.js` | `ui/pages/appearance.js`, `styles/appearance.css` |
 | 人物、改名、幸存者 | `ui/pages/person.js`, `ui/name.js` | `data/survivors.js`, `core/state.js` |
 | 数值占位、初始状态 | `data/balance.js` | `core/state.js`, `data/items.js` |

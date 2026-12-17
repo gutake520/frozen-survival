@@ -13,7 +13,7 @@ import { initWorld } from '../systems/weather.js';
 import { LOCATIONS,RADIO_SITES,MAX_GROUND_ITEMS } from '../data/locations.js';
 import { setupHeat,PROJECTS } from '../systems/heating.js';
 export function createState() {
-  return { health:newHealth(), heat:{built:[],coat:false,warmer:false}, version:SAVE_VERSION, time:{day:1,phase:0}, player:{look:defaultLook(),hand:null,pack:null,name:'幸存者',stats:{...INITIAL_STATS}},
+  return { health:newHealth(), heat:{built:[],coat:false,warmer:false}, version:SAVE_VERSION, time:{day:1,phase:0}, player:{look:defaultLook(),hand:null,pack:null,patched:false,name:'幸存者',stats:{...INITIAL_STATS}},
     world:initWorld(INITIAL_OUTDOOR_TEMPERATURE), shelter:{...INITIAL_SHELTER},
     opening:{stage:'story',searched:[]}, inventory:structuredClone(INITIAL_INVENTORY), survivors:[], activeAction:null,
     logs:[{day:1,phase:0,text:'雪停了。趁天还亮，出门找点吃的。'}], updatedAt:Date.now() };
@@ -79,6 +79,8 @@ export function validateState(s) {
       }
     }
   }
+  if(s.player.patched===undefined)s.player.patched=false;
+  if(typeof s.player.patched!=='boolean'||(s.player.patched&&s.player.pack!=='oldPack'))fail();
   if(s.player.pack!==null && !Object.hasOwn(PACKS,s.player.pack))fail();
   for(const box of Object.keys(CAPACITY)) {
     const inv=s.inventory[box];
