@@ -1,3 +1,4 @@
+import { createRadio,tune } from '../systems/radio.js';
 import { validLook } from '../data/appearance.js';
 import { changeHand } from '../systems/equipment.js';
 import { useMedicine } from '../systems/actions/treat.js';
@@ -145,6 +146,7 @@ export function createActions({ initial, persist, onChange, combatRandom=Math.ra
       stats[supply.stat]=Math.min(100,stats[supply.stat]+supply.amount);
       if(--s.inventory[box][id]===0)delete s.inventory[box][id];
     });},
+    tune(move){return update(s=>tune(s,move));},
     pickup(id,item){return update(s=>{
       const pile=s.world.search.ground[id];
       if(s.activeAction?.id!=='explore'||!LOCATIONS.some(l=>l.id===id)||!pile?.includes(item))throw new Error('这里没有这件物资。');
@@ -153,7 +155,11 @@ export function createActions({ initial, persist, onChange, combatRandom=Math.ra
       if(inventoryUsed(bag)>=capacity(s,'backpack'))throw new Error('随身背包已满。');
       pile.splice(pile.indexOf(item),1);
       bag[item]=(bag[item]||0)+1;
-      if(item==='radio')s.world.radioFound=true;
+      if(item==='radio'){
+        if(s.world.radioFound)throw new Error('已经有一台收音机。');
+        s.world.radioFound=true;
+        s.world.radio=createRadio();
+      }
     });},
     finish(keepSearching=false){return update(s=>{
       finishAction(s,keepSearching);

@@ -26,7 +26,7 @@ export function renderHome(s){
   ${card('生存状态',stats(s.player)+status(s)+(s.heat.coat?'<button data-cmd="remove-coat">脱下厚衣服 · 抗寒 3</button>':'')+(s.heat.warmer?'<p>暖宝宝生效中 · 1 时段</p>':''))}
   ${!outside && sh.indoorTemperature<=0?'<p class="fs-demo-note">室温过低，休息将损失 5 生命。</p>':''}
   ${!outside && s.heat.built.includes('heater')?card('炉子',s.heat.built.includes('flue')?'已装排烟设施。烟迹可能暴露住处。':'尚未安装排烟设施，燃烧时留在屋内有中毒风险。'):''}
-  ${s.world.radioFound && !outside?'<button data-cmd="radio">收听明日天气预报</button>':''}
+  ${s.world.radioFound && !outside?'<button data-cmd="radio">打开收音机 · 收听预报</button>':''}
   ${s.activeAction?renderAction(s):''}
   ${card('避难所',`<div class="fs-shelter"><div class="fs-house-mark">${icon('house')}</div><div class="fs-shelter-details"><div class="fs-shelter-stats"><div><small>室内温度</small><b>${sh.indoorTemperature}°C</b></div><div><small>防御</small><b>${sh.defense}</b></div><div><small>燃料剩余</small><b class="fs-alert">${sh.fuelHours}h</b></div></div><div class="fs-condition"><span>完好度</span><div class="fs-meter"><i style="width:${sh.condition}%"></i></div><b>${sh.condition}%</b></div></div></div>`)}
   ${card(outside?'随身物资':'资源储备',itemIds.length?`<div class="fs-resources">${itemIds.map(id=>`<div>${icon(ITEMS[id].icon)}<span>${ITEMS[id].name}</span><b>${supplies[id]||0}</b></div>`).join('')}</div>`:'<p class="fs-muted">随身背包是空的。</p>')}

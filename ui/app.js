@@ -1,9 +1,12 @@
+import { musicPlayer } from './music.js';
+import { channel } from '../systems/radio.js';
+import { renderRadio } from './pages/radio.js';
 import { renderEditor } from './pages/appearance.js';
 import { options } from '../data/appearance.js';
 import { portrait } from './portrait.js';
 import { handLabel } from './equipment.js';
 import { mountLauncher } from './launcher.js';
-import { outsideTemp,temperatureAt } from '../systems/weather.js';
+import { outsideTemp } from '../systems/weather.js';
 import { renderMedicine,restText } from './pages/health.js';
 import { renderCombat } from './pages/combat.js';
 import { LOCATIONS } from '../data/locations.js';
@@ -29,6 +32,7 @@ export async function mountGame(previewRoot=null){
   const panel=template.content.firstElementChild;
   (previewRoot||document.body).append(panel);
   const $=selector=>panel.querySelector(selector), content=$('#fs-content'), notice=$('#fs-notice');
+  const music=musicPlayer(panel,message);
   let snapshots=[];
   let draftLook,lookField='hair',returnPage='person';
   let selectedRoom=null,district=null,building=null;
@@ -72,15 +76,20 @@ export async function mountGame(previewRoot=null){
     $('#fs-title').innerHTML=icon('snow')+TITLE;
     $('#fs-time').innerHTML=`<b>第 ${String(s.time.day).padStart(2,'0')} 天</b><small>${s.world.forecast[0].type} ${outsideTemp(s)}°C</small>`;
     $('#fs-phase').innerHTML=PHASES.map((p,i)=>`<div class="${i===s.time.phase?'is-current':i<s.time.phase?'is-past':''}"><span></span>${p}</div>`).join('');
+    const r=s.world.radio;
+    const canListen=r && s.activeAction?.id!=='explore' && s.player.stats.health>0 && s.player.stats.energy>0;
+    if(page==='radio' && !canListen)page='home';
+    if(page==='home' && canListen && r.intro)page='radio';
+    music.select(page==='radio' && !r.intro && channel(r)==='music'?'signal':'north');
     const inOpening=!recovery && s.opening && s.opening.stage!=='done';
     const battle=s.activeAction?.battle;
     if(battle && page!=='settings')page='map';
     const nav=battle?NAV.filter(([id])=>id==='map'||id==='settings'):inOpening?NAV.filter(([id])=>id==='home'||id==='settings'):NAV;
     $('#fs-nav').classList.toggle('fs-opening-nav',Boolean(inOpening||battle));
-    $('#fs-nav').innerHTML=nav.map(([id,label,i])=>`<button data-nav="${id}" aria-current="${id===page?'page':'false'}">${id==='person'?portrait(s.player.look):icon(i)}<small>${battle && id==='map'?'战斗':label}</small></button>`).join('');
-    const renderers={medicine:()=>renderMedicine(s),home:()=>renderHome(s),map:()=>renderMap(s,district,building),bag:()=>renderBag(s,bagTab),person:()=>renderPerson(s,personTab),settings:()=>{
+    $('#fs-nav').innerHTML=nav.map(([id,label,i])=>`<button data-nav="${id}" aria-current="${id===(page==='radio'?'home':page)?'page':'false'}">${id==='person'?portrait(s.player.look):icon(i)}<small>${battle && id==='map'?'战斗':label}</small></button>`).join('');
+    const renderers={radio:()=>renderRadio(s,music.enabled),medicine:()=>renderMedicine(s),home:()=>renderHome(s),map:()=>renderMap(s,district,building),bag:()=>renderBag(s,bagTab),person:()=>renderPerson(s,personTab),settings:()=>{
       snapshots=SLOT_IDS.map(id=>slotSnapshot(window.localStorage,id));
-      return renderSettings(s,recovery,slot,snapshots);
+      return renderSettings(s,recovery,slot,snapshots,music.enabled);
     }};
     if(!recovery && page!=='settings' && s.player.stats.health<=0){
       content.innerHTML=`<section class="fs-card"><h2>生存结束</h2><p>你的记录停在第 ${s.time.day} 天的${PHASES[s.time.phase]}。</p><button data-cmd="restart">重新开始</button></section>`;
@@ -145,10 +154,9 @@ export async function mountGame(previewRoot=null){
         }
         case 'pickup':await run(()=>game.pickup(building,id));break;
         case 'continue':await run(()=>game.finish(true));goto('map');break;
-        case 'radio':{
-          const tomorrow=game.getState().world.forecast[1];
-          message('气象广播 · 明日'+tomorrow.type+'，白天 '+tomorrow.temp+'°C，傍晚 '+temperatureAt(tomorrow,2)+'°C，午夜 '+temperatureAt(tomorrow,3)+'°C。');break;
-        }
+        case 'music':music.toggle();render();break;
+        case 'radio':goto('radio');break;
+        case 'tune':await run(()=>game.tune(id));break;
         case 'refresh': await run(()=>{window.sessionStorage.setItem(refreshKey,String(slot));window.location.reload();});break;
         case 'delete-slot':{
           const target=Number(id);
@@ -173,7 +181,7 @@ export async function mountGame(previewRoot=null){
         case 'search-room':
           if(!game.getState().opening.searched.includes(id))await run(()=>game.searchRoom(id));
           selectedRoom=id;render();break;
-        case 'close': if(fab){panel.hidden=true;fab.hidden=false;fab.focus();}break;
+        case 'close': if(fab){music.stop();panel.hidden=true;fab.hidden=false;fab.focus();}break;
         case 'start':
           if(id==='treat'){goto('medicine');break;}
           if(id==='explore' && !game.getState().player.pack && !window.confirm('没有背包，您无法带回物品。仍要出门吗？'))break;

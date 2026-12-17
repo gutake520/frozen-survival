@@ -1,7 +1,8 @@
 import { VERSION } from '../../data/balance.js';
 import { card, button } from '../components.js';
-export function renderSettings(s,recovery,slot,summaries){
-  return card('存档管理',`<p class="fs-muted">每次操作自动保存至存档 ${slot}。选择空档可开始新的生存记录。</p>${recovery?'<p class="fs-demo-note">原存档无法读取，已暂停写入，请导入备份或确认重新开始。</p>':''}
+export function renderSettings(s,recovery,slot,summaries,music=false){
+  return card('声音',`<div class="fs-music"><strong>♪ 雪线以北</strong>${button(music?'音乐已开启':'音乐已关闭','music','','aria-pressed="'+music+'"')}</div>
+    <p class="fs-muted">点击切换背景音乐和收音机乐曲。关闭游戏或切到后台时自动暂停，所有档位共用。</p>`)+card('存档管理',`<p class="fs-muted">每次操作自动保存至存档 ${slot}。选择空档可开始新的生存记录。</p>${recovery?'<p class="fs-demo-note">原存档无法读取，已暂停写入，请导入备份或确认重新开始。</p>':''}
     <div class="fs-settings-list">${summaries.map(({raw,summary},i)=>`<div class="fs-slot-row">
       ${button('存档 '+(i+1)+(slot===i+1?'（当前）':'')+' · '+summary,'switch-slot',i+1,slot===i+1?'disabled':'')}
       ${typeof raw==='string'?button('删除','delete-slot',i+1,'class="fs-danger" aria-label="删除存档 '+(i+1)+'"'):''}

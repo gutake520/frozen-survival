@@ -1,3 +1,4 @@
+import { createRadio,validRadio } from '../systems/radio.js';
 import { defaultLook,validLook } from '../data/appearance.js';
 import { wearable } from '../systems/equipment.js';
 import { newHealth, validHealth } from '../systems/health.js';
@@ -40,6 +41,8 @@ export function validateState(s) {
   const {forecast,search,radioFound}=s.world;
   if(!Array.isArray(forecast)||forecast.length!==3||forecast.some(w=>!record(w)||!Object.hasOwn(RANGES,w.type)||!num(w.temp,-200,100))||forecast[0].temp!==s.world.outdoorTemperature)fail();
   if(typeof radioFound!=='boolean'||!record(search)||!record(search.counts)||!record(search.ground)||!(search.radioSite===null||RADIO_SITES.includes(search.radioSite)))fail();
+  if(radioFound && s.world.radio===undefined)s.world.radio=createRadio();
+  if(radioFound?!validRadio(s.world.radio):s.world.radio!==undefined)fail();
   for(const [id,n] of Object.entries(search.counts))if(!LOCATIONS.some(l=>l.id===id)||!Number.isInteger(n)||n<0||n>24)fail();
   for(const [id,items] of Object.entries(search.ground))if(!LOCATIONS.some(l=>l.id===id)||!Array.isArray(items)||items.length>4||items.some(item=>!Object.hasOwn(ITEMS,item)))fail();
   if(s.health===undefined)s.health=newHealth();
