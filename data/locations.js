@@ -10,7 +10,13 @@ export const LOCATIONS=[
 ];
 export const RADIO_SITES=['residential','market','electronics','inn'];
 
-const WINTER_LOOT={residential:[30,10,5],market:[10,25,5],mall:[5,25,0]};
+export const SEARCH_CHANCES=[0.9,0.6,0.3];
+export const MAX_GROUND_ITEMS=SEARCH_CHANCES.length*3+1; // 三次搜寻，另加唯一收音机
+export function rollQuantity(roll=Math.random()){
+  return roll<0.05?3:roll<0.35?2:1;
+}
+
+const WINTER_LOOT={residential:[30,10,5],market:[10,25,5],mall:[5,25,0],electronics:[35,0,0],inn:[30,0,0]};
 export function rollLoot(location){
   if(location.id==='hospital'||(location.id==='residential' && Math.random()<0.1))return rollMedicine();
   const weights=WINTER_LOOT[location.id];

@@ -10,7 +10,7 @@ import { inventoryUsed, capacity } from '../systems/inventory.js';
 import { ROOMS } from '../data/rooms.js';
 import { RANGES } from '../data/weather.js';
 import { initWorld } from '../systems/weather.js';
-import { LOCATIONS,RADIO_SITES } from '../data/locations.js';
+import { LOCATIONS,RADIO_SITES,MAX_GROUND_ITEMS } from '../data/locations.js';
 import { setupHeat,PROJECTS } from '../systems/heating.js';
 export function createState() {
   return { health:newHealth(), heat:{built:[],coat:false,warmer:false}, version:SAVE_VERSION, time:{day:1,phase:0}, player:{look:defaultLook(),hand:null,pack:null,name:'幸存者',stats:{...INITIAL_STATS}},
@@ -44,7 +44,7 @@ export function validateState(s) {
   if(radioFound && s.world.radio===undefined)s.world.radio=createRadio();
   if(radioFound?!validRadio(s.world.radio):s.world.radio!==undefined)fail();
   for(const [id,n] of Object.entries(search.counts))if(!LOCATIONS.some(l=>l.id===id)||!Number.isInteger(n)||n<0||n>24)fail();
-  for(const [id,items] of Object.entries(search.ground))if(!LOCATIONS.some(l=>l.id===id)||!Array.isArray(items)||items.length>4||items.some(item=>!Object.hasOwn(ITEMS,item)))fail();
+  for(const [id,items] of Object.entries(search.ground))if(!LOCATIONS.some(l=>l.id===id)||!Array.isArray(items)||items.length>MAX_GROUND_ITEMS||items.some(item=>!Object.hasOwn(ITEMS,item)))fail();
   if(s.health===undefined)s.health=newHealth();
   if(!validHealth(s.health))fail();
   if(s.heat===undefined){setupHeat(s);s.shelter.fuelHours=0;}
