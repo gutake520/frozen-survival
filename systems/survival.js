@@ -1,7 +1,7 @@
 export const SUPPLIES={
-  food:{stat:'hunger',amount:12,label:'吃掉'},
-  noodles:{stat:'hunger',amount:12,label:'吃掉'},
-  water:{stat:'thirst',amount:15,label:'喝水'}
+  food:{stat:'hunger',amount:12,energy:6,label:'吃掉'},
+  noodles:{stat:'hunger',amount:12,energy:6,label:'吃掉'},
+  water:{stat:'thirst',amount:15,energy:2,label:'喝水'}
 };
 export function settleNeeds(stats,diarrhea){
   stats.hunger=Math.max(0,stats.hunger-8);

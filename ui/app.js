@@ -168,8 +168,12 @@ export async function mountGame(previewRoot=null){
           message(game.getState().logs[0].text);break;
         case 'consume':{
           const box=el.dataset.from;
-          await run(()=>game.consume(box,id));
-          message('已使用补给。');break;
+          let gained;
+          await run(()=>{
+            const before=game.getState().player.stats.energy;
+            gained=game.consume(box,id).player.stats.energy-before;
+          });
+          message('已使用'+ITEMS[id].name+'，精力 +'+gained+'。');break;
         }
         case 'pickup':await run(()=>game.pickup(building,id));break;
         case 'continue':await run(()=>game.finish(true));goto('map');break;

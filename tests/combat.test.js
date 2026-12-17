@@ -81,7 +81,7 @@ test('耗尽精力只返家结算一次，阵亡只能重开',()=>{
   assert.equal(g.getState().time.phase,1);
   assert.throws(()=>g.finish());
   g.start('rest');g.finish();
-  assert.equal(g.getState().player.stats.energy,15);
+  assert.equal(g.getState().player.stats.energy,36);
   const h=trip({health:3});
   h.fight('attack');
   assert.equal(h.getState().player.stats.health,0);

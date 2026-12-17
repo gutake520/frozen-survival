@@ -149,6 +149,7 @@ export function createActions({ initial, persist, onChange, combatRandom=Math.ra
       if(supply.stat==='hunger')s.health.ate=true;
       if(supply.stat==='thirst')s.health.drank=true;
       stats[supply.stat]=Math.min(100,stats[supply.stat]+supply.amount);
+      stats.energy=Math.min(100,stats.energy+supply.energy);
       if(--s.inventory[box][id]===0)delete s.inventory[box][id];
     });},
     tune(move){return update(s=>tune(s,move));},

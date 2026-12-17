@@ -67,7 +67,7 @@ test('低体温感冒概率，精力惩罚，最后一点精力仍能离开战�
   const g=game(s);g.start('explore');g.step('inn');g.fight('attack');
   assert.equal(g.getState().player.stats.energy,1);
   g.fight('guard');assert.equal(g.getState().activeAction,null);
-  turn(g);assert.equal(g.getState().player.stats.energy,8);
+  turn(g);assert.equal(g.getState().player.stats.energy,18);
   g.medicate('warehouse','coldMed');assert.equal(g.getState().health.illness,null);
 });
 test('感冒持续两天可恶化，正常体温连续八时段优先恢复',()=>{

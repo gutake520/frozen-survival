@@ -104,7 +104,7 @@ test('每次结算都检查饥渴，休息也会死亡，确认重开恢复初�
   assert.throws(()=>game.start('explore'));
   game.start('rest');game.finish();
   assert.equal(game.getState().player.stats.health,13);
-  assert.equal(game.getState().player.stats.energy,15);
+  assert.equal(game.getState().player.stats.energy,36);
   game.start('rest');game.finish();
   assert.equal(game.getState().player.stats.health,0);
   assert.throws(()=>game.start('rest'));
@@ -114,12 +114,15 @@ test('补给不推进时间，大雪搜寻耗尽精力后只能返家休息',()=
   const initial=createState();delete initial.opening;initial.player.pack='oldPack';
   initial.player.stats.energy=4;initial.world.forecast[0].type='大雪';
   initial.inventory.backpack={noodles:1,water:1};
-  const game=createActions({healthRandom:()=>1,initial,persist:()=>{}});
+  const game=createActions({combatRandom:()=>1,healthRandom:()=>1,initial,persist:()=>{}});
   game.start('explore');game.consume('backpack','noodles');game.consume('backpack','water');
   assert.equal(game.getState().player.stats.hunger,67);assert.equal(game.getState().player.stats.thirst,75);
-  game.step('market');assert.equal(game.getState().player.stats.energy,0);
+  assert.equal(game.getState().player.stats.energy,12);
+  assert.deepEqual(game.getState().time,{day:1,phase:0});
+  for(const id of ['market','hospital','inn'])game.step(id);
+  assert.equal(game.getState().player.stats.energy,0);
   assert.throws(()=>game.step('market'));assert.throws(()=>game.finish(true));game.finish();
-  game.start('rest');game.finish();assert.equal(game.getState().player.stats.energy,15);
+  game.start('rest');game.finish();assert.equal(game.getState().player.stats.energy,36);
 });
 test('供暖和封窗消耗建材，暖宝宝只保护一个时段',()=>{
   const s=createState();delete s.opening;s.player.pack='oldPack';
@@ -134,4 +137,33 @@ test('供暖和封窗消耗建材，暖宝宝只保护一个时段',()=>{
   assert.equal(g.getState().player.stats.temperature,before-0.1);
   assert.equal(g.getState().shelter.fuelHours,6);
   assert.equal(g.getState().inventory.warehouse.wood,undefined);
+});
+
+test('第一天阴天搜六处，吃面喝水后休息，精力上限为 100',()=>{
+  const {game}=harness();
+  game.start('explore');
+  for(const opt of ACTIONS.find(a=>a.id==='explore').options)game.step(opt.id);
+  game.finish();
+  assert.equal(game.getState().player.stats.energy,57);
+  const s=structuredClone(game.getState());
+  s.inventory.warehouse.noodles=1;
+  game.importSave(s);
+  game.consume('warehouse','noodles');
+  assert.equal(game.getState().player.stats.energy,63);
+  game.consume('warehouse','water');
+  assert.equal(game.getState().player.stats.energy,65);
+  game.start('rest');game.finish();
+  assert.equal(game.getState().player.stats.energy,100);
+});
+test('食物精力加成封顶，耗尽时不能靠补给绕过休息',()=>{
+  const {game}=harness();
+  const s=structuredClone(game.getState());
+  s.player.stats.energy=0;game.importSave(s);
+  assert.throws(()=>game.consume('warehouse','food'),/精力耗尽/);
+  game.start('rest');game.finish();
+  game.consume('warehouse','food');
+  assert.equal(game.getState().player.stats.energy,42);
+  s.player.stats.energy=99;game.importSave(s);
+  game.consume('warehouse','food');
+  assert.equal(game.getState().player.stats.energy,100);
 });

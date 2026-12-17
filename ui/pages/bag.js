@@ -28,7 +28,7 @@ function itemRow(s,box,id,n,outside){
   if(transfer)controls.push(button(box==='warehouse'?'取出':'存入','transfer',id,from));
   return `<div class="fs-option fs-inventory-row" data-item-row>
     ${icon(['coat','radio'].includes(id)?id:item.icon)}
-    <span><strong>${item.name}</strong><small>数量：${n}${MEDS[id]?' · '+effect(id):''}${item.attack?' · 攻击 +'+item.attack:''}</small></span>
+    <span><strong>${item.name}</strong><small>数量：${n}${SUPPLIES[id]?' · 精力 +'+SUPPLIES[id].energy:''}${MEDS[id]?' · '+effect(id):''}${item.attack?' · 攻击 +'+item.attack:''}</small></span>
     ${actions.join('')}${controls.length?'<div class="fs-item-controls">'+controls.join('')+'</div>':''}</div>`;
 }
 

@@ -1,3 +1,4 @@
+import { REST_ENERGY } from '../data/balance.js';
 import { outsideTemp } from './weather.js';
 import { CARE } from '../data/medicine.js';
 
@@ -21,7 +22,7 @@ export function restBonus(s){
   const {hunger,thirst}=s.player.stats;
   const eligible=s.shelter.indoorTemperature>0 && hunger>=30 && thirst>=30;
   const factor=s.health.illness?0.5:1;
-  return {energy:Math.round(15*factor),health:eligible?Math.round(5*factor):0};
+  return {energy:Math.round(REST_ENERGY*factor),health:eligible?Math.round(5*factor):0};
 }
 export function settleHealth(s,before,outside,random){
   const h=s.health, p=s.player.stats, midnight=s.time.phase===3;
