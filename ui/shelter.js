@@ -1,3 +1,4 @@
+import { ITEMS } from '../data/items.js';
 import { icon } from './icons.js';
 // Integer grid, back to front. Each layer is a compact group of SVG paths.
 import { PHASES } from '../data/balance.js';
@@ -206,7 +207,7 @@ export function renderShelter(s){
     heater:built('heater'),burning:built('heater') && s.shelter.fuelHours>0,
     flue:built('flue'),door:built('door'),wall:built('wall'),windowSeal:built('window'),
     dog:s.dog?.status==='home'?(s.time.day-s.dog.lastFed>=3?'waiting':'here'):null,
-    radio:s.world.radioFound,logs:has('wood'),stock:has('food')||has('noodles')};
+    radio:s.world.radioFound,logs:has('wood'),stock:Object.keys(ITEMS).some(id=>ITEMS[id].category==='food'&&has(id))};
   const key=JSON.stringify(scene);
   if(previous!==key){cached=paint(scene);previous=key;}
   return cached;

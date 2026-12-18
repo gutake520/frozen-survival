@@ -3,7 +3,7 @@ import { MEDS } from '../../data/medicine.js';
 import { effect } from './health.js';
 
 import { FUEL_HOURS } from '../../systems/heating.js';
-import { SUPPLIES } from '../../systems/survival.js';
+import { SUPPLIES,supplyStat } from '../../data/supplies.js';
 import { ITEMS, PACKS } from '../../data/items.js';
 import { inventoryUsed, capacity } from '../../systems/inventory.js';
 import { card, button, tabs } from '../components.js';
@@ -28,7 +28,7 @@ function itemRow(s,box,id,n,outside){
   if(transfer)controls.push(button(box==='warehouse'?'取出':'存入','transfer',id,from));
   return `<div class="fs-option fs-inventory-row" data-item-row>
     ${icon(['coat','radio'].includes(id)?id:item.icon)}
-    <span><strong>${item.name}</strong><small>数量：${n}${SUPPLIES[id]?' · 精力 +'+SUPPLIES[id].energy:''}${MEDS[id]?' · '+effect(id):''}${item.attack?' · 攻击 +'+item.attack:''}</small></span>
+    <span><strong>${item.name}</strong><small>数量：${n}${SUPPLIES[id]?' · '+SUPPLIES[id].group+'<br>'+supplyStat(id)+' +'+SUPPLIES[id].amount+' · 精力 +'+SUPPLIES[id].energy:''}${MEDS[id]?' · '+effect(id):''}${item.attack?' · 攻击 +'+item.attack:''}</small></span>
     ${actions.join('')}${controls.length?'<div class="fs-item-controls">'+controls.join('')+'</div>':''}</div>`;
 }
 
@@ -53,7 +53,8 @@ export function renderBag(s,selected){
   const nav=tabs([['warehouse','避难所仓库'],['backpack','随身背包']],box,'bag-tab');
   if(!s.player.pack && box==='backpack')return handRow(s,'warehouse')+(outside?'':nav)+card('随身背包未解锁','回家搜寻次卧可以找到旧背包。');
   const used=inventoryUsed(inv),max=capacity(s,box);
-  const rows=Object.entries(inv).map(([id,n])=>itemRow(s,box,id,n,outside)).join('');
+  const rank=id=>SUPPLIES[id]?Object.keys(SUPPLIES).indexOf(id):Infinity;
+  const rows=Object.entries(inv).sort(([a],[b])=>rank(a)-rank(b)).map(([id,n])=>itemRow(s,box,id,n,outside)).join('');
   return nav+handRow(s,box)+(s.heat.coat?button(s.heat.secondCoat?'脱下一件 · 已穿 2 件':'脱下厚衣服','remove-coat'):'')+
     (outside?'<p class="fs-demo-note">外出期间仅可整理随身物资。</p>':'')+
     card(box==='warehouse'?'避难所仓库':PACKS[s.player.pack].name,`

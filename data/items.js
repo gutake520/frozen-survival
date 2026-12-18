@@ -11,7 +11,10 @@ export const ITEMS = {
 
   bat:{ name:'棒球棒', icon:'tools', attack:3 },
   knife:{ name:'菜刀', icon:'tools', attack:3 },
-  noodles:{ name:'方便面', icon:'food', category:'food' },
+  potato:{name:'土豆',icon:'potato',category:'food'},
+  sweetPotato:{name:'红薯',icon:'sweetPotato',category:'food'},
+  noodles:{name:'方便面',icon:'noodles',category:'food'},
+  luncheonMeat:{name:'午餐肉罐头',icon:'luncheonMeat',category:'food'},
   food: { name:'食物', icon:'food', category:'food' },
   water: { name:'净水', icon:'water' },
   fuel: { name:'燃料', icon:'fuel' },

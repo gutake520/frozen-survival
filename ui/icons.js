@@ -1,6 +1,11 @@
 // One character per pixel, rows separated by spaces. Transparent padding is automatic.
 const colors={k:'13172e',d:'354265',b:'557eac',a:'94cbe2',w:'fff3d7',s:'e1f7ff',y:'ffd073',o:'e58c47',r:'c55648',p:'ff8170',t:'503141',m:'99584b',g:'4da392',l:'98deb1',h:'bdc0aa'};
 const art={
+ potato:'.....kkkkk ...kkyyyook ..kywwyyooomk .kywyyoyyyomk kyyyyyyyyoomk kyoyyyyoyoomk kyyyyyyooomk kooyyoooomk .kmoooommk ..kkmmkkk ....kk',
+ sweetPotato:'.........kk .......kkprk .....kkppprk ....kpwppprk ...kpppprrmk ..kpyyyprrmk .kpywwyormk .koyyyoomk krrkooomk kmrrkkk .kkk',
+ noodles:'..kkkkkkkkkk .kpppppppprrk .krrrrrrrrrmk ..kyyywyyyok ..kywoywoyok ..koywoywyok ..kwwwwwwwok ..krppppprmk ..krwwwwwrmk ..krrppprrmk .kpppppppprrk .kkkkkkkkkkkk',
+ luncheonMeat:'...kkkkkkkk ..kssssssaak .kaabaaaabbk .kbbbbbbbbbk .krrrrrrrrmk .krwwwwwwrmk .krwppppwrmk .krwprrpwrmk .krwwwwwwrmk .krrrrrrrrmk .kaaaaaaaabk ..kkkkkkkkk',
+
  dog:'..kk......kk .kmok....komk .kmyokkkkoymk kmmoyyyyyyommk kmoywwwyyyoymk .kyykwwyykyyk .kyykwwyykyyk .koywwkkwwyok ..kowwttwwok ...krrrrrrk.kk ...koywyookkyk ..koyywwyyook ..koywwwwyyok ..kwwkyykwwwk ..kkkkkkkkkkk',
  pupNap:'...kk...kk .kkomkkkomk .kmoyyyyomkkk .koywyyyyoyyykk .kywwyyyoyyyook .kkwwykkyywwyok .kwwkkwwwyywwmk kwwwwwwwwwwmmk .kkkkkkkkkkkk',
  dogFood:'..kkkkkkkkkk ..kpppppprrk ..kwwwwwyymk .koyyyyyyyymk .kyykyykyyymk .kykykkykyymk .kyyykkyyyymk .kyykkkkyyymk .koyyyyyyyymk .krrrrrrrrrmk .kkkkkkkkkkkk',

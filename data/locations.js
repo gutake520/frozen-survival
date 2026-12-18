@@ -16,6 +16,12 @@ export function rollQuantity(roll=Math.random(),withDog=false){
   return roll<(withDog?0.20:0.15)?3:roll<(withDog?0.60:0.55)?2:1;
 }
 
+// 先判定食物是否掉落，再按地点选择品种，不挤占净水等物资。
+const FOOD_POOLS={
+  market:['potato','potato','sweetPotato','sweetPotato','noodles','luncheonMeat'],
+  mall:['potato','sweetPotato','noodles','noodles','luncheonMeat','luncheonMeat'],
+  inn:['potato','sweetPotato','noodles','noodles','noodles','luncheonMeat']
+};
 const WINTER_LOOT={residential:[30,10,5],market:[10,15,5],mall:[5,25,0],electronics:[35,0,0],inn:[30,0,0]};
 export function rollLoot(location){
   if(location.id==='hospital'||(location.id==='residential' && Math.random()<0.1))return rollMedicine();
@@ -26,5 +32,8 @@ export function rollLoot(location){
     if(roll<wood+warmer)return 'warmer';
     if(roll<wood+warmer+coal)return 'coal';
   }
-  return location.loot[Math.floor(Math.random()*location.loot.length)];
+  const item=location.loot[Math.floor(Math.random()*location.loot.length)];
+  if(item!=='food')return item;
+  const foods=FOOD_POOLS[location.id];
+  return foods[Math.floor(Math.random()*foods.length)];
 }

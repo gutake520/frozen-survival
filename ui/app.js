@@ -1,3 +1,4 @@
+import { SUPPLIES,supplyStat } from '../data/supplies.js';
 import { dogStory } from './pages/dog.js';
 import { restDamage } from '../systems/heating.js';
 import { ITEMS } from '../data/items.js';
@@ -189,12 +190,14 @@ export async function mountGame(previewRoot=null){
           message(game.getState().logs[0].text);break;
         case 'consume':{
           const box=el.dataset.from;
-          let gained;
+          let result;
           await run(()=>{
-            const before=game.getState().player.stats.energy;
-            gained=game.consume(box,id).player.stats.energy-before;
+            const before=game.getState().player.stats;
+            const after=game.consume(box,id).player.stats;
+            const stat=SUPPLIES[id].stat;
+            result=ITEMS[id].name+' · '+supplyStat(id)+' +'+(after[stat]-before[stat])+' · 精力 +'+(after.energy-before.energy);
           });
-          message('已使用'+ITEMS[id].name+'，精力 +'+gained+'。');break;
+          message(result);break;
         }
         case 'pickup':await run(()=>game.pickup(building,id));break;
         case 'continue':await run(()=>game.finish(true));goto('map');break;
