@@ -1,3 +1,5 @@
+import { dogStory } from './pages/dog.js';
+import { restDamage } from '../systems/heating.js';
 import { ITEMS } from '../data/items.js';
 import { musicPlayer } from './music.js';
 import { channel } from '../systems/radio.js';
@@ -100,8 +102,11 @@ export async function mountGame(previewRoot=null){
       const outside=s.activeAction?.id==='explore';
       const cmd=s.activeAction?'finish':'start';
       const label=outside?'返回避难所并结束':s.activeAction?'结束休息':'在避难所休息';
-      content.innerHTML=`<section class="fs-card"><h2>精力耗尽</h2><p>${restText(s)}${s.shelter.indoorTemperature<=0?'室温过低，休息将损失 5 生命。':''}</p><button data-cmd="${cmd}" data-id="rest">${label}</button></section>`;
+      content.innerHTML=`<section class="fs-card"><h2>精力耗尽</h2><p>${restText(s)}${restDamage(s)?'室温过低，休息将损失 5 生命。':''}</p><button data-cmd="${cmd}" data-id="rest">${label}</button></section>`;
       return;
+    }
+    if(s.dog?.status==='found'&&page!=='settings'){
+      content.innerHTML=dogStory();content.scrollTop=0;return;
     }
     if(battle && page!=='settings'){
       building=s.activeAction.steps.at(-1);
@@ -134,6 +139,22 @@ export async function mountGame(previewRoot=null){
     message();
     try{
       switch(cmd){
+        case 'quilt':
+          if(window.confirm('用 2 份布和 2 份棉花缝制厚被子？休息时会自动盖上。')){
+            await run(()=>game.quilt());message('厚被子已经铺在床上了。');
+          }
+          break;
+        case 'feed-dog':await run(()=>game.feedDog());message('今天可以一起出门了。');break;
+        case 'adopt':case 'leave-dog':{
+          const site=game.getState().dog.site;
+          const name=cmd==='adopt'?$('#fs-dog-name').value:null;
+          if(name===null&&!window.confirm('继续赶路？以后不会再遇到这只小狗了。'))break;
+          await run(()=>game.chooseDog(name));
+          building=site;district=LOCATIONS.find(l=>l.id===site).district;
+          goto('map');
+          if(name!==null)message('小狗吃饱了，紧紧跟在你身后。');
+          break;
+        }
         case 'open-map':goto('map');break;
         case 'districts':district=null;building=null;goto('map');break;
         case 'district':

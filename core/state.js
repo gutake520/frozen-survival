@@ -1,3 +1,4 @@
+import { validDog } from '../systems/dog.js';
 import { createRadio,validRadio } from '../systems/radio.js';
 import { defaultLook,validLook } from '../data/appearance.js';
 import { wearable } from '../systems/equipment.js';
@@ -13,7 +14,7 @@ import { initWorld } from '../systems/weather.js';
 import { LOCATIONS,RADIO_SITES,MAX_GROUND_ITEMS } from '../data/locations.js';
 import { setupHeat,PROJECTS } from '../systems/heating.js';
 export function createState() {
-  return { health:newHealth(), heat:{built:[],coat:false,warmer:false}, version:SAVE_VERSION, time:{day:1,phase:0}, player:{look:defaultLook(),hand:null,pack:null,patched:false,name:'幸存者',stats:{...INITIAL_STATS}},
+  return { health:newHealth(), heat:{built:[],coat:false,warmer:false,secondCoat:false,quilt:false}, version:SAVE_VERSION, time:{day:1,phase:0}, player:{look:defaultLook(),hand:null,pack:null,patched:false,name:'幸存者',stats:{...INITIAL_STATS}},
     world:initWorld(INITIAL_OUTDOOR_TEMPERATURE), shelter:{...INITIAL_SHELTER},
     opening:{stage:'story',searched:[]}, inventory:structuredClone(INITIAL_INVENTORY), survivors:[], activeAction:null,
     logs:[{day:1,phase:0,text:'雪停了。趁天还亮，出门找点吃的。'}], updatedAt:Date.now() };
@@ -49,6 +50,12 @@ export function validateState(s) {
   if(!validHealth(s.health))fail();
   if(s.heat===undefined){setupHeat(s);s.shelter.fuelHours=0;}
   const h=s.heat;
+  if(!record(h))fail();
+  for(const key of ['secondCoat','quilt']){
+    if(h[key]===undefined)h[key]=false;
+    if(typeof h[key]!=='boolean')fail();
+  }
+  if(h.secondCoat&&!h.coat)fail();
   if(!record(h)||typeof h.coat!=='boolean'||typeof h.warmer!=='boolean'||!Array.isArray(h.built)||new Set(h.built).size!==h.built.length||h.built.some(id=>typeof id!=='string'||!Object.hasOwn(PROJECTS,id)))fail();
   for(const key of Object.keys(INITIAL_SHELTER)) if(!num(s.shelter[key],key==='indoorTemperature'?-200:0,key==='condition'?100:1000000))fail();
   if(s.opening!==undefined){
@@ -102,6 +109,7 @@ export function validateState(s) {
          !num(b.round,1,100)||!str(b.message))fail();
     }
   }
+  if(!validDog(s,LOCATIONS))fail();
   if(!Array.isArray(s.logs)||s.logs.length>LOG_LIMIT||s.logs.some(log=>!timeValid(log)||!str(log.text,500))||!num(s.updatedAt,0,Number.MAX_SAFE_INTEGER))fail();
   return s;
 }

@@ -17,6 +17,7 @@
 | 配乐与收音机调频 | `ui/music.js`, `audio/`, `systems/radio.js` | `data/radio.js`, `ui/pages/radio.js`, `styles/radio.css` |
 | 三日天气、昼夜温差、收音机刷新 | `systems/weather.js`, `data/weather.js` | `core/actions.js`, `core/state.js` |
 | 外出探索 | `systems/actions/explore.js` | `data/locations.js`, `ui/pages/map.js` |
+| 第五天小狗、喂食和离开 | `systems/dog.js`, `data/dog.js` | `ui/pages/dog.js`, `tests/dog.test.js` |
 | 第 1～15 天遭遇战 | `systems/actions/combat.js`, `data/combat.js` | `ui/pages/combat.js`, `tests/combat.test.js` |
 | 手持装备与攻击力 | `systems/equipment.js`, `data/items.js` | `ui/equipment.js`, `core/actions.js` |
 | 供暖、衣物、风险 | `systems/heating.js` | `core/actions.js`, `data/locations.js` |

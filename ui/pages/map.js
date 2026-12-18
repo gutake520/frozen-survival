@@ -1,3 +1,4 @@
+import { dogTrail } from './dog.js';
 import { street } from '../street.js';
 import { DISTRICTS,LOCATIONS } from '../../data/locations.js';
 import { ITEMS } from '../../data/items.js';
@@ -19,5 +20,5 @@ export function renderMap(s,district,building){
     body=card('城区地图',DISTRICTS.map((name,i)=>button(name,'district',i,i>1?'class="fs-distant"':'')).join(''));
   }
   const controls=outside?card('本时段已搜 '+count+'/6',(count===6?'<p>这个时段已搜完。继续搜寻，还是返回避难所？</p>'+button('下一时段继续搜寻','continue'):'')+button('返回避难所并结束','finish')):!s.activeAction?button('开始外出探索','start','explore'):'';
-  return '<div class="fs-district-map">'+street(s.time.phase,s.world.forecast[0].type)+body+controls+'</div>';
+  return '<div class="fs-district-map">'+street(s.time.phase,s.world.forecast[0].type)+dogTrail(s)+body+controls+'</div>';
 }

@@ -1,3 +1,4 @@
+import { icon } from './icons.js';
 // Integer grid, back to front. Each layer is a compact group of SVG paths.
 import { PHASES } from '../data/balance.js';
 const skies=[
@@ -7,13 +8,13 @@ const skies=[
   ['122147','50639c','37497a','21335e','101e40']
 ];
 const ink='17182c', dark='272338', wood='744441', gold='eaa05d', snow='e2f6ff';
-function paint({phase,weather,heater,burning,flue,windowSeal,door,wall,radio,logs,stock}){
+function paint({phase,weather,heater,burning,flue,windowSeal,door,wall,radio,logs,stock,dog}){
   const night=phase===3;
   const [zenith,horizon,far,mid,near]=skies[phase];
   const flakes={小雪:12,中雪:31,大雪:65}[weather]||0;
   const sky=weather==='晴天'||night?zenith:['859caf','91afc1','84738b'][phase];
   const base=weather==='晴天'||phase>1?horizon:'d5e6ef';
-  const label=[PHASES[phase],weather,burning?'炉火正旺':heater?'炉火已熄':'尚未搭炉',radio?'有收音机':''].filter(Boolean).join('，');
+  const label=[PHASES[phase],weather,burning?'炉火正旺':heater?'炉火已熄':'尚未搭炉',radio?'有收音机':'',dog?'有小狗':''].filter(Boolean).join('，');
   let svg=`<svg class="fs-pixel-home" role="img" aria-label="避难所，${label}" viewBox="0 0 200 90" shape-rendering="crispEdges" xmlns="http://www.w3.org/2000/svg">
   <defs>
     <linearGradient id="fs-horizon" x2="0" y2="1"><stop stop-color="#${sky}"/><stop offset="1" stop-color="#${base}"/></linearGradient>
@@ -187,6 +188,12 @@ function paint({phase,weather,heater,burning,flue,windowSeal,door,wall,radio,log
       glow(143,56,32,31);
     }
   }
+  if(dog){
+    const waiting=dog==='waiting',x=waiting?169:night?44:125;
+    const sprite=icon(night&&!waiting?'pupNap':'dog');
+    r(x+2,78,18,2,ink);
+    svg+='<g class="fs-pup-room" transform="translate('+x+' 59) scale(1.25)">'+sprite.slice(sprite.indexOf('>')+1,-6)+'</g>';
+  }
   return svg+'</svg>';
 }
 
@@ -198,6 +205,7 @@ export function renderShelter(s){
   const scene={phase:s.time.phase,weather:s.world.forecast[0].type,
     heater:built('heater'),burning:built('heater') && s.shelter.fuelHours>0,
     flue:built('flue'),door:built('door'),wall:built('wall'),windowSeal:built('window'),
+    dog:s.dog?.status==='home'?(s.time.day-s.dog.lastFed>=3?'waiting':'here'):null,
     radio:s.world.radioFound,logs:has('wood'),stock:has('food')||has('noodles')};
   const key=JSON.stringify(scene);
   if(previous!==key){cached=paint(scene);previous=key;}

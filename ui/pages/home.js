@@ -1,3 +1,5 @@
+import { dogCard } from './dog.js';
+import { warmth,restDamage } from '../../systems/heating.js';
 import { renderShelter } from '../shelter.js';
 import { status } from './health.js';
 import { FUEL_HOURS } from '../../systems/heating.js';
@@ -36,8 +38,10 @@ export function renderHome(s){
   const itemIds=Object.keys(supplies);
   return `${outside?'':renderShelter(s)}<p class="fs-atmosphere">${s.world.forecast[0].type==='阴天'?'云压得很低，积雪里没有一道脚印。':s.world.forecast[0].type==='晴天'?'雪地反着刺眼的白光。':'风雪掩盖了街道上的脚印。'}</p>
   ${s.opening?.stage==='done' && !s.activeAction && s.opening.searched.length<5?'<button data-cmd="rooms">继续搜寻家里</button>':''}
-  ${card('生存状态',stats(s.player)+status(s)+(s.heat.coat?'<button data-cmd="remove-coat">脱下厚衣服 · 抗寒 3</button>':'')+(s.heat.warmer?'<p>暖宝宝生效中 · 1 时段</p>':''))}
-  ${!outside && sh.indoorTemperature<=0?'<p class="fs-demo-note">室温过低，休息将损失 5 生命。</p>':''}
+  ${dogCard(s,outside)}
+  ${card('生存状态',stats(s.player)+status(s)+(s.heat.coat?'<button data-cmd="remove-coat">脱下一件 · 已穿 '+(s.heat.secondCoat?2:1)+' 件 · 抗寒 '+warmth(s.heat)+'</button>':'')+(s.heat.warmer?'<p>暖宝宝生效中 · 1 时段</p>':''))}
+  ${!outside && restDamage(s)?'<p class="fs-demo-note">室温过低，休息将损失 5 生命。</p>':''}
+  ${!outside&&s.heat.quilt?'<p>厚被子已铺好，休息时抗寒 +3。</p>':''}
   ${outside?'':stove(s)}
   ${s.world.radioFound && !outside?'<button data-cmd="radio">打开收音机 · 收听预报</button>':''}
   ${s.activeAction?renderAction(s):''}

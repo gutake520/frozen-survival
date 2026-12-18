@@ -131,3 +131,9 @@
 #fs-panel .fs-item-controls [data-cmd=discard]{margin-right:auto;color:#ffb4a8}
 #fs-panel .fs-item-controls input{height:38px;text-align:center}
 #fs-panel .fs-pack-patch{margin:12px 0;display:grid;gap:6px}
+#fs-panel .fs-pup-scene{display:grid;place-items:end center;height:108px;background:linear-gradient(#263858,#50698a 76%,#c8deeb 76%,#99b3d1);border:3px solid #101831}
+#fs-panel .fs-pup-scene .fs-sprite{width:86px;height:86px;margin-bottom:7px;filter:drop-shadow(3px 4px #28355355)}
+#fs-panel #fs-dog-name{display:block;width:100%;margin-top:6px;box-sizing:border-box;padding:8px;font-size:16px}
+#fs-panel .fs-pup button{width:100%;margin-top:6px}
+#fs-panel .fs-pup label{display:block;margin:10px 0}
+#fs-panel .fs-pup p{margin:8px 0}

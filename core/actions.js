@@ -1,3 +1,4 @@
+import { meet,chooseDog,feed,dawn } from '../systems/dog.js';
 import { createRadio,tune } from '../systems/radio.js';
 import { validLook } from '../data/appearance.js';
 import { changeHand } from '../systems/equipment.js';
@@ -15,7 +16,7 @@ import { LOCATIONS } from '../data/locations.js';
 import { search,takeTurn } from '../systems/actions/combat.js';
 import { nextDay } from '../systems/weather.js';
 import { SUPPLIES, settleNeeds } from '../systems/survival.js';
-import { PROJECTS,construct,FUEL_HOURS,settleHeat } from '../systems/heating.js';
+import { PROJECTS,construct,sewQuilt,FUEL_HOURS,settleHeat } from '../systems/heating.js';
 // 唯一写状态入口：检查 -> 保存 -> 发布；保存失败不会提交内存变更。
 export function createActions({ initial, persist, onChange, combatRandom=Math.random, healthRandom=Math.random }) {
   let state=validateState(initial);
@@ -51,9 +52,13 @@ export function createActions({ initial, persist, onChange, combatRandom=Math.ra
       if(s.player.stats.health===0){s.activeAction=null;return;}
       s.activeAction=keepSearching?{id:'explore',steps:[]}:null;
       advancePhase(s.time);
-      if(s.time.phase===0)nextDay(s.world);
+      if(s.time.phase===0){
+        nextDay(s.world);
+        if(dawn(s))addLog(s,s.dog.name+'离开了。雪地里只剩一串渐渐消失的爪印。');
+      }
   }
-  function update(fn,allowExhausted=false,inBattle=false){
+  function update(fn,allowExhausted=false,inBattle=false,choosing=false){
+    if(state.dog?.status==='found'&&!choosing)throw new Error('请先决定是否收留小狗。');
     if(state.activeAction?.battle && !inBattle)throw new Error("请先结束战斗。");
     if(state.player.stats.health<=0)throw new Error('本次生存已结束。');
     if(!allowExhausted && state.player.stats.energy<=0)throw new Error('精力耗尽，请回避难所休息。');
@@ -107,13 +112,19 @@ export function createActions({ initial, persist, onChange, combatRandom=Math.ra
       const option=action?.options.find(o=>o.id===id);
       if(option && active.id==='explore'){
         if(active.steps.length>=6)throw new Error('请选择继续搜寻或返回避难所。');
-        search(s,id,combatRandom);
+        if(!meet(s,id))search(s,id,combatRandom);
         return;
       }
       if(!option || active.steps.includes(id))throw new Error('该操作不可用或已经记录。');
       if(Object.hasOwn(PROJECTS,id))construct(s,id);
       active.steps.push(id);
     });},
+    chooseDog(name){return update(s=>{
+      const site=chooseDog(s,name);
+      addLog(s,name===null?'你轻轻放下纸箱盖，继续赶路。':'你给小狗取名叫'+s.dog.name+'，喂了它一份狗粮。');
+      search(s,site,combatRandom);
+    },false,false,true);},
+    feedDog(){return update(s=>{feed(s);addLog(s,s.dog.name+'舔干净了碗，叼着牵引绳等你出门。');});},
     fight(move){return update(s=>{
       const result=takeTurn(s,move,combatRandom);
       if(result)addLog(s,result);
@@ -121,10 +132,14 @@ export function createActions({ initial, persist, onChange, combatRandom=Math.ra
     },false,true);},
     equip(box,id){return update(s=>changeHand(s,box,id));},
     unequip(box){return update(s=>changeHand(s,box,null));},
+    quilt(){return update(sewQuilt);},
     useHeat(box,id){return update(s=>{
       const outside=s.activeAction?.id==='explore';
       if(!['backpack','warehouse'].includes(box)||outside && box!=='backpack'||!s.inventory[box][id])throw new Error('当前无法使用这件物资。');
-      if(id==='coat'||id==='warmer'){
+      if(id==='coat'&&s.heat.coat){
+        if(s.heat.secondCoat)throw new Error('最多叠穿两件厚衣服。');
+        s.heat.secondCoat=true;
+      }else if(id==='coat'||id==='warmer'){
         if(s.heat[id])throw new Error('已经在使用。');
         s.heat[id]=true;
       }else{
@@ -137,7 +152,9 @@ export function createActions({ initial, persist, onChange, combatRandom=Math.ra
       if(!s.heat.coat)throw new Error('没有穿厚衣服。');
       const box=s.activeAction?.id==='explore'?'backpack':'warehouse';
       if(inventoryUsed(s.inventory[box])>=capacity(s,box))throw new Error('没有空间收起衣服。');
-      s.heat.coat=false;s.inventory[box].coat=(s.inventory[box].coat||0)+1;
+      if(s.heat.secondCoat)s.heat.secondCoat=false;
+      else s.heat.coat=false;
+      s.inventory[box].coat=(s.inventory[box].coat||0)+1;
     });},
     medicate(box,id){return update(s=>addLog(s,useMedicine(s,box,id)));},
     consume(box,id){return update(s=>{

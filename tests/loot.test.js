@@ -5,10 +5,10 @@ import { createState } from '../core/state.js';
 import { createActions } from '../core/actions.js';
 import { exportSave,parseSave } from '../storage/saves.js';
 
-test('搜寻成功后单件、双件、三件分别占 65%、30%、5%',()=>{
+test('搜寻成功后单件、双件、三件分别占 45%、40%、15%',()=>{
   const counts=[0,0,0,0];
   for(let i=0;i<100;i++)counts[rollQuantity(i/100)]++;
-  assert.deepEqual(counts,[0,65,30,5]);
+  assert.deepEqual(counts,[0,45,40,15]);
 });
 
 test('首日电器行与旅馆可拾取木材，三次三件和额外收音机可存取，第四次不再出货',t=>{

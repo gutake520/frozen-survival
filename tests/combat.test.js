@@ -15,6 +15,7 @@ function trip({day=1,phase=0,weather='中雪',rolls=[],health=100,energy=75}={})
   const game=createActions({initial,healthRandom:()=>1,persist:()=>{},combatRandom:()=>rolls.shift()??0});
   game.start('explore');
   game.step('market');
+  if(game.getState().dog?.status==='found')game.chooseDog(null);
   return game;
 }
 

@@ -1,6 +1,13 @@
 // One character per pixel, rows separated by spaces. Transparent padding is automatic.
 const colors={k:'13172e',d:'354265',b:'557eac',a:'94cbe2',w:'fff3d7',s:'e1f7ff',y:'ffd073',o:'e58c47',r:'c55648',p:'ff8170',t:'503141',m:'99584b',g:'4da392',l:'98deb1',h:'bdc0aa'};
 const art={
+ dog:'..kk......kk .kmok....komk .kmyokkkkoymk kmmoyyyyyyommk kmoywwwyyyoymk .kyykwwyykyyk .kyykwwyykyyk .koywwkkwwyok ..kowwttwwok ...krrrrrrk.kk ...koywyookkyk ..koyywwyyook ..koywwwwyyok ..kwwkyykwwwk ..kkkkkkkkkkk',
+ pupNap:'...kk...kk .kkomkkkomk .kmoyyyyomkkk .koywyyyyoyyykk .kywwyyyoyyyook .kkwwykkyywwyok .kwwkkwwwyywwmk kwwwwwwwwwwmmk .kkkkkkkkkkkk',
+ dogFood:'..kkkkkkkkkk ..kpppppprrk ..kwwwwwyymk .koyyyyyyyymk .kyykyykyyymk .kykykkykyymk .kyyykkyyyymk .kyykkkkyyymk .koyyyyyyyymk .krrrrrrrrrmk .kkkkkkkkkkkk',
+ cloth:'......kkkkkk ....kkllggggk ..kkllllggggk .kllggggggggk klssllggggggk klsgglgdggglk klglglgdggglk kllgglgdlllgk .klllggggggk ..kkkkkkkkk',
+ cotton:'.....kkkk ...kksssskk ..ksswwwssak .ksswwwwwsak ksswwwswwssak kswwwsswsssak kassssssssak .kaaassaaak ..kkkaaakk .....kggk ...klggk ....kkk',
+ wood:'.....kkkk ....kyyoomkk ..kkkyoyommmk .kyykkymmttk kyoyomkkkttkk kyoymkyyoommk kymmkyoyyomtk .kkkkyooomtk .....kymmtk ......kkkk',
+
  house:'......kk .....kssk ...kksssskk ..kssbbbbssk .kssbddddbssk kssbddyyddbssk .kbmmmyymmmmk ..kowwwmwwwmk ..koyyymyyymk ..kommmkkkmmk ..komwmkymmmk ..kmmwmkymmmk .ksssssssssssk',
  map:'.........kk .kk.....kyyk kwwkk..kywwyk kwywwkkywwykk kwyyohhwwykk kwgwohawyowk kwlgohayygwk kwyyohoglgwk kwboohoyybwk kwabohwybawk kwwyohwywwwk .kkwwhwwkkk ....kkk',
  bag:'....kkkkkk ...koooommk ..kmyyyyoomk .kommmmmmmmk .koyyyyyyomk .komommomomk .kmmymmymmmk kdkmooommmkdk kokkkkkkkkkok kokyyyyyookok kmkooyyoomkmk .kkoommmrmkk ..kkkkkkkkk',
@@ -14,7 +21,7 @@ const art={
  food:'...w...w ..w...w..w ...w...w..w ....kkkkk ..kkwwwwwkk .kwyswwyswwk ksssssssssssk .kprrrrrrrrk .kryyyyyyyrk ..krrrrrrrk ...kmmrrmk ....kyyyk ....kkkkk',
  water:'.....k ....kak ....ksak ...kssak ..ksaaabk .ksaaaabbk kssaaaaabbk ksawsaaabbk ksawaaabbbk kbaaaabbbbk .kbbbbbbdk ..kdddddk ...kkkkk',
  fuel:'......k .....kyk .....kyok ..k.kyoork .kokkyyork .kooyyyorrk kroyywyyork kroyywwyork kroywwwwork krrowwwwork .krrywwork ..krrrrrk ...kkkkk',
- material:'.....kkkk ...kkyyyokk .kkyyooommmk kyyoookmmttk kokkkmmttkkk kyyymttkkoyk kooomkkyyomk .kkkkyoommkk kyyymommkk koommmkk kmmkkk .kk',
+ material:'..kkkkkkkkk ..kppprppprk ..krrrmrrrmk ..kmmmtmmmtk kkkkkkkkkkkkk kppprppprppprk krrrmrrrmrrrmk kmmmtmmmtmmmtk kkkkkkkkkkkkkk',
  store:'..kkkkkkkkk .kyyyyyyyyok .kssssssssak kppwwrrwwpprk krrwwrrwwrrmk .kbbbbbbbbbk .kossskooymk .koaaakwwymk .koaaakwyymk .kommmkmmymk ksssssssssssk',
  snow:'.....a ..a..s..a ...a.s.a .a..asa..a ..aaaaaaa sssssssssss ..aaaaaaa .a..asa..a ...a.s.a ..a..s..a .....a',
  chevron:'aa .aa ..aa ...aa ..aa .aa aa',

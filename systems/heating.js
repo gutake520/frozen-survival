@@ -1,3 +1,4 @@
+import { removeItem } from './inventory.js';
 import { outsideTemp } from './weather.js';
 export const PROJECTS={
   heater:{name:'搭建炉子',cost:{material:1,wood:1}},
@@ -28,15 +29,26 @@ export function construct(s,id){
     s.shelter.condition=Math.min(100,s.shelter.condition+5);
   }
 }
+export const warmth=h=>h.secondCoat?5:h.coat?3:0;
+export const quiltBonus=s=>s.heat.quilt?9:0;
+export function sewQuilt(s){
+  if(s.activeAction?.id==='explore'||s.heat.quilt)throw new Error('只能在家制作一床厚被子。');
+  for(const id of ['cloth','cotton']){
+    const n=Math.min(2,s.inventory.warehouse[id]||0);
+    if(n)removeItem(s,'warehouse',id,n);
+    if(n<2)removeItem(s,'backpack',id,2-n);
+  }
+  s.heat.quilt=true;
+}
 export function restDamage(s){
-  return s.shelter.indoorTemperature<=0?5:0;
+  return s.shelter.indoorTemperature+quiltBonus(s)<=0?5:0;
 }
 export function settleHeat(s,action){
   const h=s.heat,sh=s.shelter,stats=s.player.stats;
   const outside=action==='explore', burning=sh.fuelHours>0 && h.built.includes('heater');
   const coldRest=action==='rest'?restDamage(s):0;
   const ambient=outside?outsideTemp(s):sh.indoorTemperature;
-  const effective=ambient+(h.coat?9:0)+(h.warmer?12:0);
+  const effective=ambient+warmth(h)*3+(h.warmer?12:0)+(action==='rest'?quiltBonus(s):0);
   const delta=effective<0?effective/20:(!outside && ambient>0?0.5:0);
   stats.temperature=Math.max(0,Math.min(36.6,Math.round((stats.temperature+delta)*100)/100));
   h.warmer=false;
